@@ -9,10 +9,13 @@
    ========================================================================================== */
 (function(){
   'use strict';
-  var PORTAL_VERSAO = '4.7';
+  var PORTAL_VERSAO = '4.8';
 
   // Mais recente primeiro. id = identificador estável (nunca reaproveitar). Texto: frases curtas e simples.
   var NOVIDADES = [
+{ id:'2026-11-26-editar-funcionarios', versao:'4.8', data:'26/11/2026',
+titulo:'Funcionários: agora dá para editar',
+texto:'Em Pessoas > Funcionários, cada funcionário tem um botão “Editar”. Por ele você completa ou corrige cargo, admissão, salário, vale-transporte, vale-alimentação, INSS, FGTS, descontos, férias, observações e a situação (Ativo ou Inativo). Um campo deixado em branco mantém o valor que já estava salvo.' },
 { id:'2026-11-11-dre-a-partir-de-agosto', versao:'4.7', data:'11/11/2026',
 titulo:'DRE: mostrado a partir de agosto/2026',
 texto:'O DRE agora só pode ser consultado de agosto/2026 em diante, porque o A receber do portal começa em 18/08/2026 e, antes disso, a receita não está lançada (o resultado ficaria errado). Em agosto/2026 o mês é parcial, e o aviso na tela informa isso.' },

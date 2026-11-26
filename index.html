@@ -3800,6 +3800,7 @@ function alertasFuncionario(f){
 }
 
 function renderFuncionariosPanel(lista){
+  window._fnLista = lista || [];
   const linhas = (lista||[]).map(f => {
     const alertas = alertasFuncionario(f);
     return `
@@ -3816,6 +3817,7 @@ function renderFuncionariosPanel(lista){
       <td>${f.inss!=null ? fmtBRL(Number(f.inss)) : '—'}</td>
       <td>${f.fgts!=null ? fmtBRL(Number(f.fgts)) : '—'}</td>
       <td><span class="tag-status ${f.status==='Ativo'?'tag-aberto':'tag-pago'}">${escapeHtml(f.status)}</span></td>
+      <td><button type="button" class="btn ghost" style="padding:6px 14px; font-size:12px;" onclick="editarFuncionario(${f.id})">Editar</button></td>
     </tr>`;
   }).join('');
 
@@ -3825,8 +3827,8 @@ function renderFuncionariosPanel(lista){
       <button class="close-x" onclick="closeOverlay()">✕</button>
     </div>
     <div style="overflow-x:auto;">
-    <table class="report"><thead><tr><th>Nome / cargo</th><th>Admissão</th><th>Salário</th><th>VT</th><th>VA</th><th>INSS</th><th>FGTS</th><th>Status</th></tr></thead>
-    <tbody id="fnBody">${linhas || '<tr><td colspan="8">Nenhum funcionário cadastrado ainda.</td></tr>'}</tbody></table>
+    <table class="report"><thead><tr><th>Nome / cargo</th><th>Admissão</th><th>Salário</th><th>VT</th><th>VA</th><th>INSS</th><th>FGTS</th><th>Status</th><th></th></tr></thead>
+    <tbody id="fnBody">${linhas || '<tr><td colspan="9">Nenhum funcionário cadastrado ainda.</td></tr>'}</tbody></table>
     </div>
 
     <div class="section-title">Adicionar funcionário</div>
@@ -3871,6 +3873,59 @@ function renderFuncionariosPanel(lista){
       await openFuncionariosPanel();
     }catch(err){
       msg.textContent = 'Erro: ' + err.message; msg.style.color = 'var(--red)'; msg.style.display = 'block';
+    }
+  });
+}
+
+/* Edição de funcionário já cadastrado (v4.8). Usa PATCH /api/funcionarios/:id.
+   Campo deixado em branco = o backend mantém o valor que já estava (não apaga). */
+function editarFuncionario(id){
+  const f = (window._fnLista||[]).find(x => String(x.id) === String(id));
+  if(!f) return;
+  const v = x => (x==null ? '' : escapeHtml(String(x).slice(0,10)));
+  const n = x => (x==null ? '' : escapeHtml(String(x)));
+  const num = (nome, label) => campoMenu(label, '<input type="number" step="0.01" name="'+nome+'" value="'+n(f[nome])+'" style="' + ESTILO_INPUT_MENU + '">');
+  const dt = (nome, label) => campoMenu(label, '<input type="date" name="'+nome+'" value="'+v(f[nome])+'" style="' + ESTILO_INPUT_MENU + '">');
+  openOverlay(`
+    <div class="panel-head">
+      <div><h2>Editar funcionário</h2><p>${escapeHtml(f.nome)}</p></div>
+      <button class="close-x" onclick="closeOverlay()">✕</button>
+    </div>
+    <form id="formEditarFuncionario" class="notes-box" style="border-top:none; padding-top:0;">
+      ${campoMenu('Nome', '<input type="text" name="nome" required value="'+n(f.nome)+'" style="' + ESTILO_INPUT_MENU + '">')}
+      ${campoMenu('Cargo', '<input type="text" name="cargo" value="'+n(f.cargo)+'" style="' + ESTILO_INPUT_MENU + '">')}
+      ${dt('data_admissao','Data de admissão')}
+      ${num('salario','Salário (R$)')}
+      ${num('vale_transporte','Vale-transporte (R$)')}
+      ${num('vale_alimentacao','Vale-alimentação (R$)')}
+      ${num('inss','INSS (R$)')}
+      ${num('fgts','FGTS (R$)')}
+      ${num('descontos','Descontos (R$)')}
+      ${campoMenu('Descrição dos descontos', '<input type="text" name="descontos_obs" value="'+n(f.descontos_obs)+'" style="' + ESTILO_INPUT_MENU + '">')}
+      ${dt('ferias_periodo_aquisitivo_inicio','Início do período aquisitivo de férias')}
+      ${dt('ferias_periodo_aquisitivo_fim','Fim do período aquisitivo de férias')}
+      ${dt('ferias_ultimo_gozo','Último gozo de férias')}
+      ${campoMenu('Situação', '<select name="status" style="' + ESTILO_INPUT_MENU + '"><option value="Ativo"'+(f.status==='Inativo'?'':' selected')+'>Ativo</option><option value="Inativo"'+(f.status==='Inativo'?' selected':'')+'>Inativo</option></select>')}
+      ${campoMenu('Observações', '<textarea name="observacoes" style="' + ESTILO_INPUT_MENU + ' min-height:60px;">'+n(f.observacoes)+'</textarea>')}
+      <div style="font-size:11px; color:var(--ink-faint); margin-top:10px;">Para trocar um valor, digite o novo. Um campo deixado em branco mantém o que já estava salvo.</div>
+      <div id="editarFuncionarioMsg" style="font-size:12px; margin-top:12px; display:none;"></div>
+      <button type="submit" class="btn gold" style="margin-top:14px;">Salvar alterações</button>
+      <button type="button" class="btn ghost" style="margin-top:14px; margin-left:8px;" onclick="renderFuncionariosPanel(window._fnLista)">Cancelar</button>
+    </form>
+  `);
+  document.getElementById('formEditarFuncionario').addEventListener('submit', async e=>{
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const msg = document.getElementById('editarFuncionarioMsg');
+    msg.style.display = 'none';
+    const campos = ['nome','cargo','data_admissao','salario','vale_transporte','vale_alimentacao','inss','fgts','descontos','descontos_obs','ferias_periodo_aquisitivo_inicio','ferias_periodo_aquisitivo_fim','ferias_ultimo_gozo','status','observacoes'];
+    const corpo = {};
+    campos.forEach(c => { const x = fd.get(c); corpo[c] = (x === null || String(x).trim() === '') ? null : String(x).trim(); });
+    try{
+      await apiFetch('/api/funcionarios/' + encodeURIComponent(f.id), {method:'PATCH', body: JSON.stringify(corpo)});
+      await openFuncionariosPanel();
+    }catch(err){
+      msg.textContent = 'Erro: ' + (err.message || 'não foi possível salvar.'); msg.style.color = 'var(--red)'; msg.style.display = 'block';
     }
   });
 }
