@@ -426,6 +426,9 @@
     table.report th:nth-child(7), table.report td:nth-child(7){display:none;}
     /* DRE (10/11/2026): a tabela do DRE tem só 2 colunas (rótulo e valor); a regra acima escondia o VALOR no celular. */
     table.report.dre-tab td:nth-child(2){display:table-cell;}
+    /* A receber (04/12/2026): a coluna "Recebido em" entrou depois do Vencimento; Status é a 7ª (visível) e Origem a 8ª (oculta no celular). */
+    table.report.rc-tab th:nth-child(7), table.report.rc-tab td:nth-child(7){display:table-cell;}
+    table.report.rc-tab th:nth-child(8), table.report.rc-tab td:nth-child(8){display:none;}
   }
 
   /* cabeçalho de impressão — normalmente invisível, só aparece quando a página é impressa
@@ -1850,6 +1853,7 @@ function reportTable(list, tipo, origin){
       <td>${x.categoria || '—'}</td>
       ${tipo==='pagar' ? `<td>${x.numero_boleto || '—'}</td>` : ''}
       <td>${fmtDate(x.vencimento)}</td>
+      ${tipo==='receber' ? `<td>${x.data_recebimento ? fmtDate(x.data_recebimento) : (Number(x.valor_recebido||0) > 0 ? '<span style="color:var(--red); font-weight:600;" title="Recebimento sem data registrada">sem data</span>' : '—')}</td>` : ''}
       <td>${fmtBRL(x.valor_original)}</td>
       <td>${fmtBRL(saldoAberto(x,tipo))}</td>
       <td>${statusTag(x,tipo)}</td>
@@ -1858,8 +1862,8 @@ function reportTable(list, tipo, origin){
       <td class="lc-seta" aria-hidden="true">›</td>
     </tr>`;
   }).join('');
-    return `<div style="overflow-x:auto;"><table class="report"><thead><tr>
-    <th>${nomeCol}</th><th>Categoria</th>${tipo==='pagar' ? '<th>Nº Boleto</th>' : ''}<th>Vencimento</th><th>Valor</th><th>Saldo em aberto</th><th>Status</th><th>Origem</th><th>Documento (NF)</th><th class="lc-seta"></th>
+    return `<div style="overflow-x:auto;"><table class="report${tipo==='receber' ? ' rc-tab' : ''}"><thead><tr>
+    <th>${nomeCol}</th><th>Categoria</th>${tipo==='pagar' ? '<th>Nº Boleto</th>' : ''}<th>Vencimento</th>${tipo==='receber' ? '<th>Recebido em</th>' : ''}<th>Valor</th><th>Saldo em aberto</th><th>Status</th><th>Origem</th><th>Documento (NF)</th><th class="lc-seta"></th>
     </tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
@@ -1889,6 +1893,7 @@ function openDetalhesForItem(tipo, id, origin, manterRetorno){
       <button class="close-x" onclick="voltarDoDetalhe()">✕</button>
     </div>
     ${tipo==='pagar' ? `<div id="nfDoTitulo" data-conta="${escapeHtml(String(item.id))}"></div>` : ''}
+    ${tipo==='receber' && typeof davOndeFoiTitulo === 'function' ? davOndeFoiTitulo(item) : ''}
     <div class="form-grid">
       ${campo(nomeLbl, escapeHtml(nome))}
       ${campo('Categoria', escapeHtml(item.categoria))}
@@ -4319,11 +4324,12 @@ function renderReceberPanel(){
       <div style="font-size:11.5px; letter-spacing:1.5px; text-transform:uppercase; color:var(--ink-soft); margin-bottom:10px;">Recebimentos Distribuidora</div>
       <div style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
         <select id="filtroPeriodoRecebDistrib" aria-label="Período dos recebimentos da distribuidora" style="${estiloSelect}">${optsPeriodo}</select>
-        ${filtroRecebDistrib==='personalizado' ? `
+        <span style="font-size:12px; color:var(--ink-faint); align-self:center;">ou escolha as datas:</span>
         <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; letter-spacing:.3px; color:var(--ink-faint);">Início
           <input type="date" id="recebDistribIni" value="${escapeHtml(filtroRecebDistribIni)}" style="${estiloSelect}"></label>
         <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; letter-spacing:.3px; color:var(--ink-faint);">Fim
-          <input type="date" id="recebDistribFim" value="${escapeHtml(filtroRecebDistribFim)}" style="${estiloSelect}"></label>` : ''}
+          <input type="date" id="recebDistribFim" value="${escapeHtml(filtroRecebDistribFim)}" style="${estiloSelect}"></label>
+        ${filtroRecebDistrib==='personalizado' ? '<button type="button" class="btn ghost" id="recebDistribLimpar">Limpar datas</button>' : ''}
       </div>
       ${intervaloRecebInvalido() ? '<p role="alert" style="font-size:12.5px; color:var(--red); margin:10px 0 0;">A data final precisa ser igual ou posterior à data inicial.</p>' : ''}
       ${(filtroRecebDistrib==='personalizado' && filtroRecebDistribIni && filtroRecebDistribIni < (todayISO().slice(0,4)+'-01-01')) ? '<p style="font-size:12px; color:var(--ink-faint); margin:10px 0 0;">Atenção: o portal carrega os recebimentos da distribuidora só do ano corrente (a partir de 01/01/'+todayISO().slice(0,4)+'). Recebimentos de datas anteriores não aparecem aqui.</p>' : ''}
@@ -4350,15 +4356,23 @@ function renderReceberPanel(){
   `, renderReceberPanel);
   document.getElementById('filtroPeriodoRecebDistrib').addEventListener('change', e=>{
     filtroRecebDistrib = e.target.value;
-    if(filtroRecebDistrib==='personalizado' && !filtroRecebDistribIni && !filtroRecebDistribFim){
+    if(filtroRecebDistrib==='personalizado'){
       // sugestão inicial: do dia 1º do mês até hoje (a pessoa ajusta no calendário)
-      const h = todayISO(); filtroRecebDistribIni = h.slice(0,8)+'01'; filtroRecebDistribFim = h;
-    }
+      if(!filtroRecebDistribIni && !filtroRecebDistribFim){ const h = todayISO(); filtroRecebDistribIni = h.slice(0,8)+'01'; filtroRecebDistribFim = h; }
+    } else { filtroRecebDistribIni = ''; filtroRecebDistribFim = ''; }   // período pronto: as datas do calendário saem de cena
     renderReceberPanel();
   });
-  const inIni = document.getElementById('recebDistribIni'), inFim = document.getElementById('recebDistribFim');
-  if(inIni) inIni.addEventListener('change', e=>{ filtroRecebDistribIni = e.target.value; renderReceberPanel(); });
-  if(inFim) inFim.addEventListener('change', e=>{ filtroRecebDistribFim = e.target.value; renderReceberPanel(); });
+  // Mexer em qualquer data liga o período "personalizado"; apagar as duas volta para "Este mês".
+  const aoMudarDatasReceb = () => {
+    const i = document.getElementById('recebDistribIni').value, f = document.getElementById('recebDistribFim').value;
+    filtroRecebDistribIni = i; filtroRecebDistribFim = f;
+    filtroRecebDistrib = (i || f) ? 'personalizado' : 'mes';
+    renderReceberPanel();
+  };
+  document.getElementById('recebDistribIni').addEventListener('change', aoMudarDatasReceb);
+  document.getElementById('recebDistribFim').addEventListener('change', aoMudarDatasReceb);
+  const bLimpaReceb = document.getElementById('recebDistribLimpar');
+  if(bLimpaReceb) bLimpaReceb.addEventListener('click', ()=>{ filtroRecebDistribIni = ''; filtroRecebDistribFim = ''; filtroRecebDistrib = 'mes'; renderReceberPanel(); });
   document.getElementById('filtroReceberVencimentoSelect').addEventListener('change', e=>{
     filtroReceberVencimento = e.target.value;
     document.getElementById('receberTabelasContainer').innerHTML = tabelasReceber();

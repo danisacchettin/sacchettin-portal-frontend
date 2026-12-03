@@ -9,10 +9,13 @@
    ========================================================================================== */
 (function(){
   'use strict';
-  var PORTAL_VERSAO = '4.9';
+  var PORTAL_VERSAO = '5.0';
 
   // Mais recente primeiro. id = identificador estável (nunca reaproveitar). Texto: frases curtas e simples.
   var NOVIDADES = [
+{ id:'2026-12-04-receber-recebido-em', versao:'5.0', data:'04/12/2026',
+titulo:'A receber: veja quando e onde cada valor foi recebido',
+texto:'Na tela A receber, a lista ganhou a coluna “Recebido em” e, ao abrir um título, aparece o cartão “Onde foi o dinheiro” (vencimento, dia do recebimento, conta, caixa e DRE), igual ao da tela DAV. No quadro “Recebimentos Distribuidora”, os campos de data de início e fim agora ficam sempre visíveis ao lado do seletor de período.' },
 { id:'2026-12-04-dav-onde-foi-o-dinheiro', versao:'4.9', data:'04/12/2026',
 titulo:'DAV: veja onde foi parar cada recebimento',
 texto:'Na tela DAV, a lista agora tem a coluna “Recebido em” e um filtro por data de recebimento. Ao clicar num pedido, abre o cartão “Onde foi o dinheiro”: vencimento, dia do recebimento, forma, conta em que o valor entrou, o dia em que aparece no caixa e como entra no DRE. Se faltar conta ou data na baixa, o cartão avisa. Depois de dar baixa em vários pedidos, o botão “Ver onde ficaram estes recebimentos” mostra exatamente esses pedidos.' },

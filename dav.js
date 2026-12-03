@@ -100,30 +100,36 @@ function davDias(a, b){ // dias entre duas datas ISO (b - a), sem depender de fu
   const pa = a.split('-').map(Number), pb = b.split('-').map(Number);
   return Math.round((Date.UTC(pb[0], pb[1] - 1, pb[2]) - Date.UTC(pa[0], pa[1] - 1, pa[2])) / 86400000);
 }
+function davLinha(x, hoje){
+  const compra = x.data_compra ? String(x.data_compra).slice(0, 10) : '';
+  const venc = x.vencimento ? String(x.vencimento).slice(0, 10) : '';
+  const valor = Number(x.valor_original || 0);
+  const aberto = saldoAberto(x, 'receber');
+  let sit = 'ok', rot = 'Recebido';
+  if (aberto > 0) {
+    sit = venc && venc < hoje ? 'vencido' : 'aberto';
+    rot = (sit === 'vencido' ? 'Vencido' : 'A vencer') + (aberto < valor ? ' (parcial)' : '');
+  }
+  const rec = x.data_recebimento ? String(x.data_recebimento).slice(0, 10) : '';
+  return {
+    id: x.id, pedido: String(x.documento || '').trim(), cliente: String(x.cliente || '').trim(),
+    compra, venc, valor, aberto, sit, rot,
+    rec, recebido: Number(x.valor_recebido || 0), forma: String(x.forma_recebimento || '').trim(),
+    conta: String(x.conta_bancaria || '').trim(), grupo: String(x.grupo_dre || '').trim(),
+    prazoAtipico: !!(compra && venc && davDias(compra, venc) !== 7),
+  };
+}
 function davLinhas(){
   const cat = davNorm(davCategoria());
   const hoje = davHoje();
   return (DATA.contasReceber || [])
     .filter(x => x.status !== 'Cancelado' && davNorm(x.categoria) === cat)
-    .map(x => {
-      const compra = x.data_compra ? String(x.data_compra).slice(0, 10) : '';
-      const venc = x.vencimento ? String(x.vencimento).slice(0, 10) : '';
-      const valor = Number(x.valor_original || 0);
-      const aberto = saldoAberto(x, 'receber');
-      let sit = 'ok', rot = 'Recebido';
-      if (aberto > 0) {
-        sit = venc && venc < hoje ? 'vencido' : 'aberto';
-        rot = (sit === 'vencido' ? 'Vencido' : 'A vencer') + (aberto < valor ? ' (parcial)' : '');
-      }
-      const rec = x.data_recebimento ? String(x.data_recebimento).slice(0, 10) : '';
-      return {
-        id: x.id, pedido: String(x.documento || '').trim(), cliente: String(x.cliente || '').trim(),
-        compra, venc, valor, aberto, sit, rot,
-        rec, recebido: Number(x.valor_recebido || 0), forma: String(x.forma_recebimento || '').trim(),
-        conta: String(x.conta_bancaria || '').trim(), grupo: String(x.grupo_dre || '').trim(),
-        prazoAtipico: !!(compra && venc && davDias(compra, venc) !== 7),
-      };
-    });
+    .map(x => davLinha(x, hoje));
+}
+// Cartão "Onde foi o dinheiro" para QUALQUER título de A receber (usado pela tela de detalhes do A receber):
+// mesma função e mesmos dados da tela DAV, para as duas telas dizerem exatamente a mesma coisa.
+function davOndeFoiTitulo(x){
+  try { if (!x || x.status === 'Cancelado') return ''; return davOndeFoiHtml(davLinha(x, davHoje())); } catch (e) { return ''; }
 }
 function davFiltrar(linhas, f){
   const q = typeof normalizarBusca === 'function' ? normalizarBusca(f.q) : String(f.q || '').toLowerCase().trim();
