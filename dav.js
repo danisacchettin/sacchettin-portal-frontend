@@ -8,7 +8,8 @@
    Telas:
      - openDavPanel(): item de menu "DAV" (grupo Relatórios, abaixo de PDV). Colunas: nº do pedido,
        cliente, data do pedido, vencimento, valor (+ situação). Filtros: cliente, data do pedido
-       (de/até) e vencimento (de/até).
+       (de/até), vencimento (de/até) e data do recebimento (de/até). Clicar numa linha abre o cartão "Onde foi o dinheiro"
+       (vencimento, dia do recebimento, conta, caixa e DRE) e os produtos do pedido.
      - davFechamentoToggle(): no Fechamento de caixa, clicar em "DAV" abre esta mesma lista num
        cartão expansível dentro do próprio Fechamento, já filtrada pelo período/dia clicado.
    Depende de index.html: DATA, saldoAberto, fmtBRL, fmtDate, escapeHtml, openOverlay, closeOverlay,
@@ -76,6 +77,15 @@
   .dav-msg.erro{color:var(--red,#b3402f); background:var(--red-wash,#f8e5e2);}
   .dav-bx-lista{max-height:230px; overflow:auto; border:1px solid rgba(27,43,58,.12); border-radius:8px; margin:0 0 12px;}
   .dav-bx-aviso{font-size:12px; color:var(--ink-soft); line-height:1.5; margin:0 0 14px; padding:10px 12px; border-left:3px solid var(--gold,#8a6d2f); background:var(--paper,#f8f5f0);}
+  .dav-onde{margin:0 0 12px; padding:12px 14px; border:1px solid rgba(27,43,58,.15); border-left:3px solid var(--olive,#1f6b47); border-radius:8px; background:var(--paper,#f8f5f0); font-size:12.5px; line-height:1.55; color:var(--ink-soft);}
+  .dav-onde h5{margin:0 0 6px; font-size:12px; letter-spacing:.4px; text-transform:uppercase; color:var(--ink);}
+  .dav-onde ul{margin:0; padding-left:18px;}
+  .dav-onde li{margin:0 0 4px;}
+  .dav-onde b{color:var(--ink);}
+  .dav-onde .alerta, .dav-tabela .alerta{color:var(--red,#b3402f); font-weight:600;}
+  .dav-onde.pendente{border-left-color:var(--gold,#8a6d2f);}
+  .dav-msg-acao{margin:0 0 10px;}
+  .dav-msg-acao:empty{display:none;}
   @media(max-width:700px){ .dav-filtros label{flex:1 1 140px;} .dav-grupo{flex:1 1 100%;} }
   @media print{ .dav-filtros{display:none;} }
   `;
@@ -105,9 +115,12 @@ function davLinhas(){
         sit = venc && venc < hoje ? 'vencido' : 'aberto';
         rot = (sit === 'vencido' ? 'Vencido' : 'A vencer') + (aberto < valor ? ' (parcial)' : '');
       }
+      const rec = x.data_recebimento ? String(x.data_recebimento).slice(0, 10) : '';
       return {
         id: x.id, pedido: String(x.documento || '').trim(), cliente: String(x.cliente || '').trim(),
         compra, venc, valor, aberto, sit, rot,
+        rec, recebido: Number(x.valor_recebido || 0), forma: String(x.forma_recebimento || '').trim(),
+        conta: String(x.conta_bancaria || '').trim(), grupo: String(x.grupo_dre || '').trim(),
         prazoAtipico: !!(compra && venc && davDias(compra, venc) !== 7),
       };
     });
@@ -122,6 +135,8 @@ function davFiltrar(linhas, f){
     if (f.pFim && !(l.compra && l.compra <= f.pFim)) return false;
     if (f.vIni && !(l.venc && l.venc >= f.vIni)) return false;
     if (f.vFim && !(l.venc && l.venc <= f.vFim)) return false;
+    if (f.rIni && !(l.rec && l.rec >= f.rIni)) return false;
+    if (f.rFim && !(l.rec && l.rec <= f.rFim)) return false;
     return true;
   });
 }
@@ -132,6 +147,7 @@ function davOrdenar(linhas, s){
     cliente: (a, b) => a.cliente.localeCompare(b.cliente, 'pt-BR'),
     compra: (a, b) => a.compra.localeCompare(b.compra),
     venc: (a, b) => a.venc.localeCompare(b.venc),
+    rec: (a, b) => a.rec.localeCompare(b.rec),
     valor: (a, b) => a.valor - b.valor,
   }[s.k] || (() => 0);
   return linhas.slice().sort((a, b) => dir * (cmp(a, b) || a.pedido.localeCompare(b.pedido, 'pt-BR')));
@@ -181,8 +197,46 @@ function davItensHtml(l){
     ${dif ? `<p class="dav-det-aviso alerta">A soma dos itens (${fmtBRL(soma)}) é diferente do valor do título (${fmtBRL(l.valor)}). Confira o pedido no AutoPlus.</p>` : ''}`;
 }
 
+/* ---------- "Onde foi o dinheiro": explicação, por pedido, de quando venceu, quando foi recebido e para onde foi ----------
+   Usa só os campos do próprio título (data_recebimento, valor_recebido, forma_recebimento, conta_bancaria): o portal não
+   liga cada título ao seu lançamento de caixa, então o texto diz "deve aparecer" e alerta quando a conta bancária falta
+   (nesse caso a baixa não gera lançamento em Caixa e Bancos). A receita do DRE segue o mês do VENCIMENTO. */
+function davMesRotulo(ym){ const [a, m] = String(ym).split('-').map(Number); return new Date(a, m - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }); }
+function davOndeFoiHtml(l){
+  const hoje = davHoje();
+  const ve = l.venc ? '<b>' + fmtDate(l.venc) + '</b>' : '<b>não informado</b>';
+  if (l.recebido <= 0.004) {
+    return `<div class="dav-onde pendente"><h5>Onde está este pedido</h5><p style="margin:0;">Ainda não foi dado baixa (nada recebido). Vencimento: ${ve}${l.sit === 'vencido' ? ' — <span class="alerta">vencido</span>' : ''}. Quando for baixado, esta área mostra o dia do recebimento, a conta em que o valor entrou e como ele aparece no caixa e no DRE.</p></div>`;
+  }
+  const itens = [];
+  const alertas = [];
+  let selo = '';
+  if (l.rec && l.venc) {
+    const d = davDias(l.venc, l.rec);
+    selo = d === 0 ? ' (no dia do vencimento)' : d > 0 ? ' (' + d + ' dia' + (d > 1 ? 's' : '') + ' depois do vencimento)' : ' (' + (-d) + ' dia' + (d < -1 ? 's' : '') + ' antes do vencimento)';
+  }
+  itens.push(`Vencimento: ${ve}. Recebido em: ${l.rec ? '<b>' + fmtDate(l.rec) + '</b>' + escapeHtml(selo) : '<b>sem data de recebimento registrada</b>'}.`);
+  const parcial = l.aberto > 0.004;
+  itens.push(`Valor recebido: <b>${fmtBRL(l.recebido)}</b> de ${fmtBRL(l.valor)} do pedido${parcial ? ' — recebimento parcial, saldo ainda a receber <b>' + fmtBRL(l.aberto) + '</b>' : ''}. Forma: <b>${escapeHtml(l.forma) || 'não informada'}</b>.`);
+  if (l.conta && l.rec) itens.push(`Caixa: o valor foi para a conta <b>${escapeHtml(l.conta)}</b>. Deve aparecer em Caixa e Bancos, no Fluxo de caixa e no Fechamento de caixa do dia <b>${fmtDate(l.rec)}</b>.`);
+  else if (l.conta) itens.push(`Caixa: conta registrada <b>${escapeHtml(l.conta)}</b>, mas sem data de recebimento.`);
+  else itens.push('Caixa: <b>nenhuma conta bancária registrada neste recebimento.</b>');
+  if (l.venc) {
+    let dre = `DRE: a receita deste pedido é contada no mês do vencimento, <b>${escapeHtml(davMesRotulo(l.venc.slice(0, 7)))}</b>, qualquer que seja o dia em que o dinheiro entrou. Dar baixa não altera o DRE; ela só movimenta o caixa.`;
+    if (l.rec && l.rec.slice(0, 7) !== l.venc.slice(0, 7)) dre += ` Como foi recebido em <b>${escapeHtml(davMesRotulo(l.rec.slice(0, 7)))}</b>, este valor aparece no caixa desse mês e no DRE do mês do vencimento: a diferença entre os dois é esperada.`;
+    if (typeof pdvModoAdmin === 'function' && pdvModoAdmin() && l.grupo) dre += ` Grupo do DRE: ${escapeHtml(l.grupo)}.`;
+    itens.push(dre);
+  }
+  if (!l.conta) alertas.push('Sem conta bancária: este recebimento provavelmente NÃO gerou lançamento em Caixa e Bancos, então o dinheiro não aparece no saldo nem no Fechamento de caixa. Confira o título e corrija a conta.');
+  if (!l.rec) alertas.push('Sem data de recebimento: o pedido não entra em filtros por data de recebimento nem no caixa do dia correto.');
+  if (l.rec && l.rec > hoje) alertas.push('A data de recebimento (' + fmtDate(l.rec) + ') é futura. Confira se foi digitada corretamente.');
+  if (!parcial && Math.abs(l.recebido - l.valor) > 0.009) alertas.push('O valor recebido (' + fmtBRL(l.recebido) + ') é diferente do valor do pedido (' + fmtBRL(l.valor) + ').');
+  if (parcial) itens.push('Atenção: o portal guarda uma única data de recebimento por título (a da última baixa). Se houve baixas parciais em dias diferentes, o detalhe por dia está em Caixa e Bancos.');
+  return `<div class="dav-onde"><h5>Onde foi o dinheiro</h5><ul>${itens.map(t => '<li>' + t + '</li>').join('')}${alertas.map(t => '<li class="alerta">' + escapeHtml(t) + '</li>').join('')}</ul></div>`;
+}
+
 /* ---------- montagem (usada pela tela do menu e pelo cartão do Fechamento) ---------- */
-function davEstadoNovo(base){ return Object.assign({ q: '', sit: '', pIni: '', pFim: '', vIni: '', vFim: '', k: 'compra', dir: -1, abertos: new Set(), sel: new Set() }, base || {}); }
+function davEstadoNovo(base){ return Object.assign({ q: '', sit: '', pIni: '', pFim: '', vIni: '', vFim: '', rIni: '', rFim: '', k: 'compra', dir: -1, abertos: new Set(), sel: new Set() }, base || {}); }
 
 // mensagem do último resultado de baixa (mostrada uma vez, mesmo que a tela seja redesenhada/reaberta)
 let davMsgPendente = null;
@@ -200,19 +254,36 @@ function davMontar(el, est, opcoes){
       <div class="dav-grupo" role="group" aria-label="Data de vencimento"><span class="dav-gt">Data de vencimento</span>
         <label>Início<input type="date" data-f="vIni" value="${est.vIni}"></label>
         <label>Término<input type="date" data-f="vFim" value="${est.vFim}"></label></div>
+      <div class="dav-grupo" role="group" aria-label="Data do recebimento"><span class="dav-gt">Data do recebimento</span>
+        <label>Início<input type="date" data-f="rIni" value="${est.rIni}"></label>
+        <label>Término<input type="date" data-f="rFim" value="${est.rFim}"></label></div>
       <button type="button" class="btn ghost" data-dav="limpar">Limpar filtros</button>
     </div>
     <p class="dav-erro" role="alert" data-dav="erro"></p>
     <p class="dav-msg" role="status" data-dav="msg"></p>
+    <p class="dav-msg-acao" data-dav="msgacao"></p>
     <div data-dav="res"></div>`;
 
   const elMsg = el.querySelector('[data-dav="msg"]');
-  function mostrarMsg(texto, erro){ elMsg.textContent = texto || ''; elMsg.classList.toggle('erro', !!erro); }
-  if (davMsgPendente) { mostrarMsg(davMsgPendente.texto, davMsgPendente.erro); davMsgPendente = null; }
+  const elAcao = el.querySelector('[data-dav="msgacao"]');
+  function mostrarMsg(texto, erro, dataBaixa){
+    elMsg.textContent = texto || ''; elMsg.classList.toggle('erro', !!erro);
+    if (!elAcao) return;
+    elAcao.innerHTML = dataBaixa ? '<button type="button" class="btn ghost" data-dav="ver-recebidos">Ver onde ficaram estes recebimentos</button>' : '';
+    const bv = elAcao.querySelector('button');
+    if (bv) bv.addEventListener('click', () => {
+      Object.assign(est, { q: '', sit: 'ok', pIni: '', pFim: '', vIni: '', vFim: '', rIni: dataBaixa, rFim: dataBaixa });
+      el.querySelectorAll('.dav-filtros [data-f]').forEach(inp => { if (inp.dataset.f in est) inp.value = est[inp.dataset.f]; });
+      elAcao.innerHTML = '';
+      desenhar();
+    });
+  }
+  if (davMsgPendente) { mostrarMsg(davMsgPendente.texto, davMsgPendente.erro, davMsgPendente.dataBaixa); davMsgPendente = null; }
 
   function periodoInvalido(){
     if (est.pIni && est.pFim && est.pIni > est.pFim) return 'Data do pedido: o término deve ser igual ou posterior ao início.';
     if (est.vIni && est.vFim && est.vIni > est.vFim) return 'Vencimento: o término deve ser igual ou posterior ao início.';
+    if (est.rIni && est.rFim && est.rIni > est.rFim) return 'Data do recebimento: o término deve ser igual ou posterior ao início.';
     return '';
   }
   function desenhar(foco){
@@ -249,15 +320,16 @@ function davMontar(el, est, opcoes){
         <td>${escapeHtml(l.cliente) || '—'}</td>
         <td>${l.compra ? fmtDate(l.compra) : '—'}</td>
         <td>${l.venc ? fmtDate(l.venc) : '—'}${l.prazoAtipico ? ' <span title="Vencimento diferente de 7 dias após a compra (lançamento manual ou prazo combinado)" aria-label="prazo diferente de 7 dias">†</span>' : ''}</td>
+        <td>${l.rec ? fmtDate(l.rec) : (l.recebido > 0.004 ? '<span class="alerta" title="Recebimento sem data registrada">sem data</span>' : '—')}</td>
         <td class="n">${fmtBRL(l.valor)}</td>
         <td><span class="dav-sit ${l.sit}">${l.rot}</span></td>
-      </tr>${aberta ? `<tr class="dav-det" data-det="${escapeHtml(String(l.id))}"><td colspan="7"><div data-itens>${davItensHtml(l)}</div>${clicavel ? `<div class="dav-det-acoes"><button type="button" class="btn ghost" data-titulo="${escapeHtml(String(l.id))}">Ver detalhes do título</button></div>` : ''}</td></tr>` : ''}`;
+      </tr>${aberta ? `<tr class="dav-det" data-det="${escapeHtml(String(l.id))}"><td colspan="8">${davOndeFoiHtml(l)}<div data-itens>${davItensHtml(l)}</div>${clicavel ? `<div class="dav-det-acoes"><button type="button" class="btn ghost" data-titulo="${escapeHtml(String(l.id))}">Ver detalhes do título</button></div>` : ''}</td></tr>` : ''}`;
     }).join('');
     const nAbertas = visiveisAbertas.size;
     const todasMarcadas = nAbertas > 0 && escolhidas.length === nAbertas;
     const corpo = lista.length
-      ? linhas + `<tr class="dav-total"><td></td><td colspan="4">Total (${lista.length} pedido${lista.length > 1 ? 's' : ''})</td><td class="n">${fmtBRL(total)}</td><td></td></tr>`
-      : `<tr><td colspan="7" class="dav-vazio">Nenhum pedido encontrado com esses filtros.</td></tr>`;
+      ? linhas + `<tr class="dav-total"><td></td><td colspan="5">Total (${lista.length} pedido${lista.length > 1 ? 's' : ''})</td><td class="n">${fmtBRL(total)}</td><td></td></tr>`
+      : `<tr><td colspan="8" class="dav-vazio">Nenhum pedido encontrado com esses filtros.</td></tr>`;
     alvo.innerHTML = todas.length ? `
       ${lista.length ? `<div class="dav-resumo" aria-live="polite"><span><b>${lista.length}</b> pedido(s)</span><span>Valor total: <b>${fmtBRL(total)}</b></span><span>Ainda em aberto: <b>${fmtBRL(aberto)}</b></span></div>
       <div class="dav-barra" data-dav="barra">
@@ -266,7 +338,7 @@ function davMontar(el, est, opcoes){
         ${escolhidas.length ? '<button type="button" class="btn ghost" data-dav="desmarcar">Limpar seleção</button>' : ''}
       </div>` : ''}
       <div class="dav-tabela"><table class="report">
-        <thead><tr><th scope="col" class="dav-chk"><input type="checkbox" data-dav="todos" ${todasMarcadas ? 'checked' : ''} ${nAbertas ? '' : 'disabled'} aria-label="Selecionar todos os pedidos em aberto desta lista"></th>${th('pedido', 'Nº do pedido')}${th('cliente', 'Cliente')}${th('compra', 'Data do pedido')}${th('venc', 'Vencimento')}${th('valor', 'Valor', 'n')}${thSit}</tr></thead>
+        <thead><tr><th scope="col" class="dav-chk"><input type="checkbox" data-dav="todos" ${todasMarcadas ? 'checked' : ''} ${nAbertas ? '' : 'disabled'} aria-label="Selecionar todos os pedidos em aberto desta lista"></th>${th('pedido', 'Nº do pedido')}${th('cliente', 'Cliente')}${th('compra', 'Data do pedido')}${th('venc', 'Vencimento')}${th('rec', 'Recebido em')}${th('valor', 'Valor', 'n')}${thSit}</tr></thead>
         <tbody>${corpo}</tbody></table></div>
       <p class="dav-nota">${atip ? '† Vencimento diferente de 7 dias após a data do pedido (' + atip + '). ' : ''}${sem ? sem + ' pedido(s) sem data de pedido cadastrada: aparecem com "—" e ficam fora dos filtros de data do pedido. ' : ''}Lista os títulos a receber da categoria ${escapeHtml(davCategoria())}, exceto cancelados. A base de A receber começa em 18/08/2026.</p>`
       : `<p class="dav-vazio">Nenhum pedido encontrado com esses filtros.</p>`;
@@ -310,9 +382,9 @@ function davMontar(el, est, opcoes){
         const partes = [];
         if (ok.length) partes.push(`${ok.length} pedido(s) baixado(s), ${fmtBRL(ok.reduce((a, l) => a + Math.round(l.aberto * 100) / 100, 0))}, recebido(s) em ${fmtDate(dados.data)} via ${dados.forma} (${dados.contaNome}). Já entram no Fluxo e no Fechamento de caixa dessa data.`);
         if (falha.length) partes.push(`ATENÇÃO: ${falha.length} pedido(s) NÃO foram baixados: ` + falha.map(f => (f.l.pedido || 'sem nº') + ' (' + f.msg + ')').join('; ') + '. Confira a coluna Situação antes de tentar de novo.');
-        davMsgPendente = { texto: partes.join(' '), erro: falha.length > 0 };
+        davMsgPendente = { texto: partes.join(' '), erro: falha.length > 0, dataBaixa: ok.length ? dados.data : '' };
         if (typeof opcoes.aposBaixa === 'function') { opcoes.aposBaixa(); return; }
-        mostrarMsg(davMsgPendente.texto, davMsgPendente.erro); davMsgPendente = null;
+        mostrarMsg(davMsgPendente.texto, davMsgPendente.erro, davMsgPendente.dataBaixa); davMsgPendente = null;
         desenhar();
       });
     });
@@ -341,7 +413,7 @@ function davMontar(el, est, opcoes){
     inp.addEventListener(inp.type === 'date' ? 'change' : 'input', () => { est[inp.dataset.f] = inp.value; desenhar(); });
   });
   el.querySelector('[data-dav="limpar"]').addEventListener('click', () => {
-    Object.assign(est, { q: '', sit: '', pIni: '', pFim: '', vIni: '', vFim: '' });
+    Object.assign(est, { q: '', sit: '', pIni: '', pFim: '', vIni: '', vFim: '', rIni: '', rFim: '' });
     el.querySelectorAll('.dav-filtros [data-f]').forEach(inp => { inp.value = ''; });
     desenhar();
   });

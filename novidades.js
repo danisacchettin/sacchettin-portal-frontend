@@ -9,10 +9,16 @@
    ========================================================================================== */
 (function(){
   'use strict';
-  var PORTAL_VERSAO = '4.8';
+  var PORTAL_VERSAO = '4.9';
 
   // Mais recente primeiro. id = identificador estável (nunca reaproveitar). Texto: frases curtas e simples.
   var NOVIDADES = [
+{ id:'2026-12-04-dav-onde-foi-o-dinheiro', versao:'4.9', data:'04/12/2026',
+titulo:'DAV: veja onde foi parar cada recebimento',
+texto:'Na tela DAV, a lista agora tem a coluna “Recebido em” e um filtro por data de recebimento. Ao clicar num pedido, abre o cartão “Onde foi o dinheiro”: vencimento, dia do recebimento, forma, conta em que o valor entrou, o dia em que aparece no caixa e como entra no DRE. Se faltar conta ou data na baixa, o cartão avisa. Depois de dar baixa em vários pedidos, o botão “Ver onde ficaram estes recebimentos” mostra exatamente esses pedidos.' },
+{ id:'2026-12-04-recebimentos-calendario', versao:'4.9', data:'04/12/2026',
+titulo:'Recebimentos da distribuidora: escolha as datas no calendário',
+texto:'Em A receber, no quadro “Recebimentos Distribuidora”, o seletor de período agora tem a opção “Escolher datas no calendário”. Marque a data de início e a data de fim e o quadro mostra quanto foi recebido da distribuidora nesse intervalo (por data de recebimento) e quanto ainda vence nele. O portal guarda os recebimentos do ano corrente.' },
 { id:'2026-11-26-editar-funcionarios', versao:'4.8', data:'26/11/2026',
 titulo:'Funcionários: agora dá para editar',
 texto:'Em Pessoas > Funcionários, cada funcionário tem um botão “Editar”. Por ele você completa ou corrige cargo, admissão, salário, vale-transporte, vale-alimentação, INSS, FGTS, descontos, férias, observações e a situação (Ativo ou Inativo). Um campo deixado em branco mantém o valor que já estava salvo.' },
