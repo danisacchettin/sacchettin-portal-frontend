@@ -9,10 +9,13 @@
    ========================================================================================== */
 (function(){
   'use strict';
-  var PORTAL_VERSAO = '5.0';
+  var PORTAL_VERSAO = '5.1';
 
   // Mais recente primeiro. id = identificador estável (nunca reaproveitar). Texto: frases curtas e simples.
   var NOVIDADES = [
+{ id:'2026-12-08-busca-credor-pagar', versao:'5.1', data:'08/12/2026',
+titulo:'A pagar: a busca agora acha pelo nome do credor',
+texto:'Na tela A pagar, o campo de busca passou a procurar também pelo nome do credor e pelo CNPJ, além do número da nota/documento e do boleto. Digite, por exemplo, “condobem” e aparecem todos os títulos dele, de qualquer mês. Pode digitar mais de uma palavra (ex.: “condobem cheque”). A busca ignora acentos e letras maiúsculas e, enquanto há texto digitado, vale para todos os meses.' },
 { id:'2026-12-04-receber-recebido-em', versao:'5.0', data:'04/12/2026',
 titulo:'A receber: veja quando e onde cada valor foi recebido',
 texto:'Na tela A receber, a lista ganhou a coluna “Recebido em” e, ao abrir um título, aparece o cartão “Onde foi o dinheiro” (vencimento, dia do recebimento, conta, caixa e DRE), igual ao da tela DAV. No quadro “Recebimentos Distribuidora”, os campos de data de início e fim agora ficam sempre visíveis ao lado do seletor de período.' },
