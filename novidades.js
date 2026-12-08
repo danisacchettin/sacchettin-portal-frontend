@@ -9,10 +9,13 @@
    ========================================================================================== */
 (function(){
   'use strict';
-  var PORTAL_VERSAO = '5.1';
+  var PORTAL_VERSAO = '5.2';
 
   // Mais recente primeiro. id = identificador estável (nunca reaproveitar). Texto: frases curtas e simples.
   var NOVIDADES = [
+{ id:'2026-12-08-pdv-compoe-vendas-itens', versao:'5.2', data:'08/12/2026',
+titulo:'PDV Resumo: veja o que compõe as Vendas por itens',
+texto:'Na aba Resumo do PDV, logo abaixo dos cartões de cima, há um quadro “O que compõe as Vendas por itens”. Toque nele para abrir: mostra mercadorias (por peso e por unidade) mais a taxa de entrega, o que entra e o que não entra na conta, e uma tabela dia a dia comparando com o Fechamento do caixa.' },
 { id:'2026-12-08-busca-credor-pagar', versao:'5.1', data:'08/12/2026',
 titulo:'A pagar: a busca agora acha pelo nome do credor',
 texto:'Na tela A pagar, o campo de busca passou a procurar também pelo nome do credor e pelo CNPJ, além do número da nota/documento e do boleto. Digite, por exemplo, “condobem” e aparecem todos os títulos dele, de qualquer mês. Pode digitar mais de uma palavra (ex.: “condobem cheque”). A busca ignora acentos e letras maiúsculas e, enquanto há texto digitado, vale para todos os meses.' },

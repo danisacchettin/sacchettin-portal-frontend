@@ -607,6 +607,65 @@ function pdvIndicadores(){
 /* ==========================================================================================
    ABA RESUMO
    ========================================================================================== */
+// "O que compõe as Vendas por itens": cartão expansivo (pedido da Dani, 08/12/2026). Só lê dados que a tela já tem
+// (totais do /resumo, geral e entregas do /analises, por_dia do /resumo): nada novo no backend.
+// Mercadorias (g.vendas) + taxa de entrega (e.valor) = Vendas por itens (t.vendas_itens). Se não fechar, mostra a diferença.
+function pdvCardComposicao(r, g, e){
+  const t = r.totais;
+  const total = Number(t.vendas_itens) || 0, merc = Number(g.vendas) || 0, taxa = Number(e.valor) || 0;
+  const dif = total - (merc + taxa);
+  const porPeso = Number(g.vendas_kg) || 0, porUnid = merc - porPeso;
+  const gen = Number(g.vendas_generico) || 0;
+  const lin = (rot, val, det, rec) => `<div style="display:flex; justify-content:space-between; gap:12px; align-items:baseline; padding:7px 0 7px ${rec ? 18 : 0}px; border-bottom:1px solid var(--border);">
+      <div style="min-width:0;"><div style="font-size:${rec ? '12.5' : '13.5'}px; color:${rec ? 'var(--ink-soft)' : 'var(--ink)'};${rec ? '' : ' font-weight:600;'}">${rot}</div>${det ? `<div style="font-size:11.5px; color:var(--ink-faint); margin-top:2px; line-height:1.45;">${det}</div>` : ''}</div>
+      <div style="font-size:${rec ? '12.5' : '14'}px; color:var(--ink); white-space:nowrap;${rec ? '' : ' font-weight:600;'}">${val}</div>
+    </div>`;
+  const dias = (r.por_dia || []).filter(d => (Number(d.vendas) || 0) > 0 || (Number(d.fechamento) || 0) > 0).slice().sort((x, y) => String(y.data).localeCompare(String(x.data)));
+  const difDia = d => (Number(d.fechamento) || 0) > 0 ? (Number(d.fechamento) || 0) - (Number(d.vendas) || 0) : null;
+  const divergentes = dias.filter(d => { const x = difDia(d); return x !== null && Math.abs(x) >= 1; }).length;
+  const linhasDia = dias.map(d => {
+    const x = difDia(d);
+    const cor = x !== null && Math.abs(x) >= 1 ? 'color:var(--red);' : 'color:var(--ink-faint);';
+    return `<tr>
+      <td style="padding:6px 8px; white-space:nowrap;">${pdvDataBR(d.data)}</td>
+      <td style="padding:6px 8px; text-align:right;">${pdvNum(d.cupons)}</td>
+      <td style="padding:6px 8px; text-align:right; white-space:nowrap;">${pdvMoeda(d.vendas)}</td>
+      <td style="padding:6px 8px; text-align:right; white-space:nowrap;">${(Number(d.fechamento) || 0) > 0 ? pdvMoeda(d.fechamento) : '<span style="color:var(--ink-faint);">sem fechamento</span>'}</td>
+      <td style="padding:6px 8px; text-align:right; white-space:nowrap; ${cor}">${x === null ? '—' : pdvMoeda(x)}</td>
+    </tr>`;
+  }).join('');
+  return `<details id="pdvCardComposicao" style="border:1px solid var(--border); border-radius:12px; background:var(--paper-2); margin:-6px 0 18px; padding:0;">
+    <summary style="cursor:pointer; padding:12px 16px; font-size:13px; color:var(--ink); list-style:none; display:flex; justify-content:space-between; gap:12px; align-items:center;">
+      <span><strong>O que compõe as Vendas por itens</strong> <span style="color:var(--ink-faint);">· toque para abrir e fechar</span></span>
+      <span style="white-space:nowrap; font-weight:600;">${pdvMoeda(total)}</span>
+    </summary>
+    <div style="padding:2px 16px 14px;">
+      <p style="font-size:12.5px; color:var(--ink-soft); margin:6px 0 8px; line-height:1.5;">É a soma do valor de cada item passado no caixa, em todos os cupons do período, como o AutoPlus registrou. Não é o dinheiro recebido: não diz se foi pago em dinheiro, cartão ou Pix.</p>
+      ${lin('Mercadorias vendidas', pdvMoeda(merc), pdvNum(g.itens) + ' itens em ' + pdvNum(t.cupons) + ' cupons')}
+      ${lin('Vendidas por peso (balança)', pdvMoeda(porPeso), pdvNum(t.kg, 1) + ' kg', true)}
+      ${lin('Vendidas por unidade', pdvMoeda(porUnid), '', true)}
+      ${gen ? lin('Item genérico (sem produto identificado)', pdvMoeda(gen), pdvNum(g.itens_generico) + ' itens com valor digitado no caixa. Já está contado nas mercadorias acima.', true) : ''}
+      ${lin('+ Taxa de entrega', pdvMoeda(taxa), e.taxas ? pdvNum(e.taxas) + ' entrega(s) cobrada(s) no cupom. Não é mercadoria, mas entra no total.' : 'Nenhuma taxa de entrega no período.')}
+      ${lin('= Vendas por itens', pdvMoeda(total), Math.abs(dif) < 1 ? 'Mercadorias + taxa de entrega fecham com o total.' : '<span style="color:var(--red);">Atenção: mercadorias + taxa somam ' + pdvMoeda(merc + taxa) + ', diferença de ' + pdvMoeda(dif) + ' para o total. Avise o escritório.</span>')}
+      <div style="font-size:12px; color:var(--ink-soft); line-height:1.6; margin-top:12px;">
+        <strong>Entra:</strong> todo item vendido e não cancelado, inclusive taxa de entrega e item genérico.<br>
+        <strong>Não entra:</strong> item cancelado; a mesma venda enviada duas vezes pelo AutoPlus (conta uma só); sangria, troco e outras movimentações do caixa.<br>
+        <strong>Não mostra:</strong> forma de pagamento. Quem mostra o que foi recebido em dinheiro, cartão e Pix é o Fechamento do caixa.
+      </div>
+      ${dias.length ? `<div style="font-size:10.5px; letter-spacing:1px; text-transform:uppercase; color:var(--ink-faint); margin:16px 0 6px;">Dia a dia</div>
+      <div style="max-height:280px; overflow:auto; border:1px solid var(--border); border-radius:10px;">
+        <table style="width:100%; border-collapse:collapse; font-size:12.5px; color:var(--ink);">
+          <thead><tr style="position:sticky; top:0; background:var(--paper-2); color:var(--ink-faint); font-size:11px; text-align:right;">
+            <th style="padding:6px 8px; text-align:left; font-weight:600;">Dia</th><th style="padding:6px 8px; font-weight:600;">Cupons</th><th style="padding:6px 8px; font-weight:600;">Vendas por itens</th><th style="padding:6px 8px; font-weight:600;">Fechamento</th><th style="padding:6px 8px; font-weight:600;">Diferença</th>
+          </tr></thead>
+          <tbody>${linhasDia}</tbody>
+        </table>
+      </div>
+      ${divergentes ? pdvNota(`Em ${pdvNum(divergentes)} dia(s) o Fechamento difere das Vendas por itens. Pode ser venda feita depois do último envio de dados do AutoPlus, fechamento de caixa parcial, ou itens que ainda não chegaram ao portal. Esta tela não diz qual é a causa; a conferência é feita no AutoPlus.`) : pdvNota('Nos dias com fechamento, o valor bate com as Vendas por itens.')}` : ''}
+    </div>
+  </details>`;
+}
+
 function pdvAbaResumo(alvo){
   const r = pdvResumo, a = pdvAnalises, t = r.totais, g = a.geral, adm = pdvInteligencia();
   const cmp = pdvTemCmp(), ant = cmp ? pdvResumoAnt.totais : null;
@@ -641,6 +700,7 @@ function pdvAbaResumo(alvo){
       pdvTileCmp('Média por dia', md ? pdvMoeda(md.media) : '—', md && md.media, mdAnt && mdAnt.media, 'dias completos com venda'),
       pdvTileCmp('Quilos vendidos', pdvNum(t.kg, 1) + ' kg', t.kg, ant && ant.kg, pdvPct(g.vendas_kg, g.vendas) + ' das vendas é por peso'),
     ])}
+    ${pdvCardComposicao(r, g, e)}
     ${aviso}
     ${projHtml}
     ${ins.length ? pdvTitulo('O que chama atenção') + pdvInsightsHtml(ins) + '<div style="height:14px;"></div>' : ''}
