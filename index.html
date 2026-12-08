@@ -10,6 +10,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.0/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="custo_produto.js" defer></script>
+  <script src="baixa_confirmacao.js" defer></script>
   <script src="dav.js" defer></script>
       <script src="carga_tributaria.js" defer></script>
     <script src="maquininhas.js" defer></script>
@@ -4248,6 +4249,52 @@ function computeAReceberPeriodo(periodo){
   return { total: lista.reduce((s,x)=>s+saldoAberto(x,'receber'),0), count: lista.length };
 }
 
+// v5.3 (08/12/2026, pedido da Dani: a Milca baixou um pedido vencido em novembro e "o A receber do período não baixou").
+// Primeiro dia do período escolhido no card (mesma regra de periodoVencimentoAbrange); '' quando não há início (calendário sem data inicial).
+function inicioPeriodoISO(periodo){
+  const hoje = todayISO(), [a, m] = hoje.split('-').map(Number), p2 = n => String(n).padStart(2,'0');
+  if(periodo==='dia') return hoje;
+  if(periodo==='semana'){ const d = inicioSemanaAtual(); return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()); }
+  if(periodo==='mes') return a+'-'+p2(m)+'-01';
+  if(periodo==='trimestre') return a+'-'+p2(Math.floor((m-1)/3)*3+1)+'-01';
+  if(periodo==='semestre') return a+'-'+p2(Math.floor((m-1)/6)*6+1)+'-01';
+  if(periodo==='ano') return a+'-01-01';
+  return filtroRecebDistribIni || '';
+}
+// Títulos em aberto, já vencidos, com vencimento ANTERIOR ao início do período (todas as categorias): é para onde vai o valor
+// de um título vencido em outro período quando ele é baixado; não faz parte de "A receber no período".
+function computeVencidosAnteriores(periodo){
+  const ini = inicioPeriodoISO(periodo);
+  if(!ini) return { total:0, count:0, ini:'' };
+  const lista = (DATA.contasReceber||[]).filter(x => saldoAberto(x,'receber')>0 && emAtraso(x,'receber') && String(x.vencimento).slice(0,10) < ini);
+  return { total: lista.reduce((s,x)=>s+saldoAberto(x,'receber'),0), count: lista.length, ini };
+}
+function mesRotuloISO(iso){ const p = String(iso||'').slice(0,10).split('-'); return p.length>=2 && MESES_PT[+p[1]-1] ? MESES_PT[+p[1]-1]+'/'+p[0] : '—'; }
+// Quadro "Baixas recentes": títulos recebidos nos últimos 7 dias (pela DATA DE RECEBIMENTO informada na baixa) e de onde cada valor saiu.
+function baixasRecentesReceber(){
+  const hoje = todayISO(), p = hoje.split('-').map(Number), lim = new Date(Date.UTC(p[0], p[1]-1, p[2]-7)).toISOString().slice(0,10);
+  return (DATA.contasReceber||[])
+    .filter(x => !/^PDV-\d{8}-/.test(String(x.documento||'')) && Number(x.valor_recebido||0) > 0 && x.data_recebimento)
+    .filter(x => { const d = String(x.data_recebimento).slice(0,10); return d >= lim && d <= hoje; })
+    .sort((a,b)=> String(b.data_recebimento).localeCompare(String(a.data_recebimento)) || String(a.vencimento).localeCompare(String(b.vencimento)));
+}
+function baixasRecentesReceberHtml(){
+  const lista = baixasRecentesReceber();
+  const total = lista.reduce((s,x)=>s+Number(x.valor_recebido||0),0);
+  const linhas = lista.map(x=>{
+    const rec = String(x.data_recebimento).slice(0,10), venc = String(x.vencimento).slice(0,10), mR = rec.slice(0,7), mV = venc.slice(0,7);
+    const saiu = mV < mR ? 'Vencidos antes de '+mesRotuloISO(rec) : (mV === mR ? 'A receber de '+mesRotuloISO(venc) : 'A receber de '+mesRotuloISO(venc)+' (recebido antes)');
+    return `<tr><td>${escapeHtml(x.cliente||'—')}</td><td>${escapeHtml(x.documento||x.codigo||'—')}</td><td>${fmtDate(venc)}</td><td>${fmtDate(rec)}</td><td style="text-align:right;">${fmtBRL(Number(x.valor_recebido||0))}</td><td>${escapeHtml(saiu)}</td></tr>`;
+  }).join('');
+  return `<details id="baixasRecentesReceber" style="border:1px solid var(--border); border-radius:12px; background:var(--paper-2); margin:0 0 18px;">
+    <summary style="cursor:pointer; padding:12px 16px; font-size:13px; display:flex; justify-content:space-between; gap:12px;"><span><strong>Baixas dos últimos 7 dias</strong> <span style="color:var(--ink-faint);">· toque para abrir e fechar</span></span><span style="white-space:nowrap; font-weight:600;">${lista.length} título(s) · ${fmtBRL(total)}</span></summary>
+    <div style="padding:2px 16px 14px;">
+      ${lista.length ? `<div style="overflow:auto; border:1px solid var(--border); border-radius:10px;"><table class="report" style="margin:0;"><thead><tr><th>Cliente</th><th>Documento</th><th>Vencimento</th><th>Recebido em</th><th style="text-align:right;">Valor</th><th>Saiu de</th></tr></thead><tbody>${linhas}</tbody></table></div>`
+        : '<p style="font-size:12.5px; color:var(--ink-soft); margin:8px 0 0;">Nenhuma baixa com data de recebimento nos últimos 7 dias.</p>'}
+      <p style="font-size:11.5px; color:var(--ink-faint); margin:10px 0 0;">Lista pela <strong>data de recebimento informada na baixa</strong> (não pelo dia em que o lançamento foi feito). Vale para os títulos carregados no portal (vencimentos dos últimos 180 dias) e não inclui as vendas de balcão do PDV. Baixa de título vencido em mês anterior sai de “Vencidos antes do período” e não altera o “A receber no período” do mês corrente.</p>
+    </div></details>`;
+}
+
 // Filtros da tabela de Contas a Receber (pedido da Danielle, 15/09/2026): por nome do cliente
 // (texto livre, mesmo padrão de filtroPagar.credor) e por período de vencimento (hoje/semana/
 // mês, reaproveitando periodoAbrange já usado no card "Recebimentos Distribuidora" acima — ali
@@ -4309,6 +4356,7 @@ function renderReceberPanel(){
   const estiloSelect = 'width:auto; margin-top:0; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:var(--paper-2); font-family:inherit; font-size:13px; color:var(--ink);';
   const rd = computeRecebDistribuidora(filtroRecebDistrib);
   const ar = computeAReceberPeriodo(filtroRecebDistrib);
+  const va = computeVencidosAnteriores(filtroRecebDistrib);
   const optsPeriodo = Object.entries(LABELS_PERIODO_RECEB_DISTRIB).map(([v,l])=>`<option value="${v}" ${v===filtroRecebDistrib?'selected':''}>${l}</option>`).join('');
   const optsVenc = Object.entries(LABELS_VENC_RECEBER).map(([v,l])=>`<option value="${v}" ${v===filtroReceberVencimento?'selected':''}>${l}</option>`).join('');
   openOverlay(`
@@ -4339,8 +4387,23 @@ function renderReceberPanel(){
         <div style="font-size:11.5px; letter-spacing:1.5px; text-transform:uppercase; color:var(--ink-soft);">A receber no período</div>
         <div style="font-family:'Playfair Display',serif; font-size:26px; font-weight:600; color:var(--ink); margin-top:8px;">${fmtBRL(ar.total)}</div>
         <div style="font-size:12px; color:var(--ink-faint); margin-top:6px;">${ar.count} título(s) em aberto com vencimento em "${rotuloPeriodoRecebDistrib()}" — todas as categorias, saldo em aberto, por data de vencimento (vencidos de períodos anteriores ficam em "Vencidas", abaixo)</div>
+        <p style="font-size:12px; color:var(--ink-soft); margin:8px 0 0; line-height:1.5;"><strong>Como ler:</strong> este número soma só os títulos em aberto que <strong>vencem dentro do período escolhido</strong>. Baixar um título que venceu em outro período <strong>não muda</strong> este número: o valor sai de “Vencidos antes do período” (logo abaixo) e entra em “Recebimentos Distribuidora”.</p>
       </div>
+      <div id="vencidosAnterioresBox" style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border);">
+        <div style="font-size:11.5px; letter-spacing:1.5px; text-transform:uppercase; color:var(--ink-soft);">Vencidos antes do período</div>
+        <div style="font-family:'Playfair Display',serif; font-size:26px; font-weight:600; color:${va.total>0?'var(--red)':'var(--ink)'}; margin-top:8px;">${va.ini ? fmtBRL(va.total) : '—'}</div>
+        <div style="font-size:12px; color:var(--ink-faint); margin-top:6px;">${va.ini ? va.count+' título(s) em aberto com vencimento antes de '+fmtDate(va.ini)+' — todas as categorias, saldo em aberto (é onde entram os pedidos vencidos em meses anteriores até serem baixados)' : 'Informe a data inicial no calendário para ver os vencidos anteriores a ela.'}</div>
+      </div>
+      <details style="margin-top:14px; border-top:1px solid var(--border); padding-top:10px;">
+        <summary style="cursor:pointer; font-size:12.5px; color:var(--ink-soft);"><strong>Como uma baixa mexe nestes números</strong> · toque para abrir e fechar</summary>
+        <div style="font-size:12.5px; color:var(--ink-soft); line-height:1.6; margin-top:8px;">
+          <p style="margin:0 0 6px;"><strong>Exemplo:</strong> pedido que venceu em novembro, baixado em dezembro (visão “Este mês” = dezembro).</p>
+          <p style="margin:0 0 6px;">• <strong>Vencidos antes do período</strong> diminui pelo valor do pedido.<br>• <strong>Recebimentos Distribuidora</strong> aumenta, no mês da <em>data de recebimento</em> informada (dezembro).<br>• <strong>A receber no período</strong> (dezembro) <em>não muda</em>: o pedido nunca fez parte dele, porque vencia em novembro.<br>• <strong>Caixa e Fechamento de caixa:</strong> o valor entra no dia da data de recebimento, na conta escolhida.<br>• <strong>DRE:</strong> a receita continua em novembro (mês do vencimento); a baixa não altera o DRE.</p>
+          <p style="margin:0;">Se o cliente pagou em um dia e a baixa foi feita depois, use na baixa a <strong>data do efetivo pagamento</strong>: é ela que decide o dia e o mês no caixa.</p>
+        </div>
+      </details>
     </div>
+    ${baixasRecentesReceberHtml()}
     <div class="panel-actions" style="flex-wrap:wrap; gap:10px; margin:0 0 6px;">
       <div class="field" style="max-width:280px; margin:0;">
         <label>Filtrar por nome do cliente</label>
@@ -7066,7 +7129,7 @@ function renderBaixaLoteCredorDetail(){
 async function confirmarBaixaLoteCredor(){
   const titulos = titulosAbertosDoCredor(baixaLotePagarState.credorNome).filter(t=>baixaLotePagarState.selecionados[t.id]);
   const valorTotal = parseFloat(baixaLotePagarState.valorPago) || 0;
-  const data = baixaLotePagarState.data || todayISO();
+  let data = baixaLotePagarState.data || todayISO();
   const forma = baixaLotePagarState.forma || '';
   const contaBancariaId = baixaLotePagarState.contaBancariaId || null;
   const observacoesBase = baixaLotePagarState.observacoes || '';
@@ -7080,6 +7143,14 @@ async function confirmarBaixaLoteCredor(){
     alert('Selecione a conta bancária, PIX ou "Caixa" usada neste pagamento — sem isso, ele não entra na conciliação do Fechamento de Caixa.');
     return;
   }
+  // v5.3: confirmar a data do efetivo pagamento (dia/mês no caixa; dívida reduz saldo devedor).
+  const contaSel = document.getElementById('lotePagarConta');
+  const confirmacao = await pedirConfirmacaoBaixa({
+    tipo:'pagar', data, forma, contaNome: contaSel && contaSel.selectedOptions[0] ? contaSel.selectedOptions[0].textContent : '', valorTotal,
+    titulos: titulosParaConfirmacao('pagar', titulos),
+  });
+  if(!confirmacao.ok) return;
+  data = confirmacao.data;
 
   const btn = document.getElementById('lotePagarConfirmarBtn');
   btn.disabled = true; btn.textContent = 'Salvando...';
@@ -7242,7 +7313,7 @@ function renderBaixaLoteClienteDetail(){
 async function confirmarBaixaLoteCliente(){
   const titulos = titulosAbertosDoCliente(baixaLoteState.clienteNome).filter(t=>baixaLoteState.selecionados[t.id]);
   const valorTotal = parseFloat(baixaLoteState.valorPago) || 0;
-  const data = baixaLoteState.data || todayISO();
+  let data = baixaLoteState.data || todayISO();
   const forma = baixaLoteState.forma || '';
   const contaBancariaId = baixaLoteState.contaBancariaId || null;
   const observacoesBase = baixaLoteState.observacoes || '';
@@ -7251,6 +7322,14 @@ async function confirmarBaixaLoteCliente(){
   if(!forma){ alert('Escolha a forma de recebimento — ela decide onde o valor aparece no fechamento de caixa e no DRE.'); return; }
   if(!contaBancariaId){ alert('Selecione a conta bancária, PIX ou "Caixa" onde o valor entrou — sem isso, ele não entra no caixa.'); return; }
   if(!confirmaFormaConta(forma, contaBancariaId)) return;
+  // v5.3: confirmar a data do efetivo recebimento (dia/mês no caixa e quadros do A receber).
+  const contaSelR = document.getElementById('loteConta');
+  const confirmacao = await pedirConfirmacaoBaixa({
+    tipo:'receber', data, forma, contaNome: contaSelR && contaSelR.selectedOptions[0] ? contaSelR.selectedOptions[0].textContent : '', valorTotal,
+    titulos: titulosParaConfirmacao('receber', titulos),
+  });
+  if(!confirmacao.ok) return;
+  data = confirmacao.data;
 
   const btn = document.getElementById('loteConfirmarBtn');
   btn.disabled = true; btn.textContent = 'Salvando...';
@@ -7389,6 +7468,24 @@ function renderBaixaForm(fase, saldo, item){
   if(baixaState.tipo==='pagar') wireCodigoBarrasField(item);
 }
 
+// Monta o título no formato esperado por confirmarDataBaixa (baixa_confirmacao.js).
+function titulosParaConfirmacao(tipo, lista){
+  return lista.map(function(t){
+    const nome = tipo==='pagar' ? t.credor : t.cliente;
+    return {
+      nome: nome || '', doc: t.documento || t.codigo || '', venc: t.vencimento ? String(t.vencimento).slice(0,10) : '',
+      valor: (t.__valorBaixa != null) ? t.__valorBaixa : saldoAberto(t, tipo),
+      distribuidora: tipo==='receber' && fcNorm(t.categoria) === fcNorm(FC_CAT_DAV),
+      divida: tipo==='pagar' && t.grupo_dre === 'Divida',
+    };
+  });
+}
+// Pede a confirmação da data (janela com efeito no caixa/DRE). Sem o script carregado, não bloqueia a baixa.
+async function pedirConfirmacaoBaixa(opc){
+  if(typeof confirmarDataBaixa !== 'function') return { ok:true, data:opc.data };
+  return confirmarDataBaixa(opc);
+}
+
 function renderBaixaDetail(){
   const arr = baixaState.tipo==='pagar' ? DATA.contasPagar : DATA.contasReceber;
   const item = arr.find(x=>x.id===baixaState.itemId);
@@ -7434,9 +7531,9 @@ function renderBaixaDetail(){
 
   renderBaixaForm(fase, saldo, item);
 
-  document.getElementById('baixaConfirmarBtn').addEventListener('click', ()=>{
+  document.getElementById('baixaConfirmarBtn').addEventListener('click', async ()=>{
     const f = document.getElementById('baixaFormWrap');
-    const data = f.querySelector('[name=data]').value || todayISO();
+    let data = f.querySelector('[name=data]').value || todayISO();
     const forma = f.querySelector('[name=forma]').value;
     const obsEl = f.querySelector('[name=observacoes]');
     const vencEl = f.querySelector('[name=nova_venc]');
@@ -7461,6 +7558,14 @@ function renderBaixaDetail(){
       alert('Selecione a conta bancária, PIX ou "Caixa" usada neste pagamento — sem isso, ele não entra na conciliação do Fechamento de Caixa.');
       return;
     }
+
+    // v5.3 (08/12/2026): antes de gravar, a pessoa confirma a data do efetivo recebimento/pagamento e vê em que dia/mês o valor entra no caixa.
+    const confirmacao = await pedirConfirmacaoBaixa({
+      tipo: baixaState.tipo, data, forma, contaNome: (contaEl.selectedOptions[0] || {}).textContent || '', parcial: fase==='parcial',
+      titulos: titulosParaConfirmacao(baixaState.tipo, [Object.assign({}, item, { __valorBaixa: valor })]),
+    });
+    if(!confirmacao.ok) return;
+    data = confirmacao.data;
 
     applyBaixa(baixaState.tipo, item.id, {
       valor, data, forma,

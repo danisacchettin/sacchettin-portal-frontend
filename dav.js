@@ -473,7 +473,7 @@ async function davBaixaAbrir(selecionadas, aoConcluir){
   const bOk = painel.querySelector('[data-bx="ok"]'), eErro = painel.querySelector('[data-bx="erro"]');
   const rotOk = bOk.textContent;
   bOk.addEventListener('click', async () => {
-    const data = painel.querySelector('#davBxData').value;
+    let data = painel.querySelector('#davBxData').value;
     const forma = painel.querySelector('#davBxForma').value;
     const conta = painel.querySelector('#davBxConta').value;
     const obs = painel.querySelector('#davBxObs').value.trim();
@@ -484,6 +484,16 @@ async function davBaixaAbrir(selecionadas, aoConcluir){
     if (!conta) { eErro.textContent = 'Selecione a conta bancária, PIX ou "Caixa" onde o valor entrou. Sem isso ele não entra no fluxo/fechamento de caixa.'; return; }
     if (typeof confirmaFormaConta === 'function' && !confirmaFormaConta(forma, conta)) return;
     const contaNome = (painel.querySelector('#davBxConta').selectedOptions[0] || {}).textContent || '';
+    // v5.3 (08/12/2026): a pessoa confirma a data do efetivo recebimento e vê em que dia/mês o valor entra no caixa e em quais quadros do A receber.
+    if (typeof confirmarDataBaixa === 'function') {
+      const conf = await confirmarDataBaixa({
+        tipo: 'receber', data, forma, contaNome,
+        titulos: selecionadas.map(l => ({ nome: l.cliente, doc: l.pedido, venc: l.venc, valor: Math.round(l.aberto * 100) / 100, distribuidora: true, divida: false })),
+      });
+      if (!conf.ok) return;
+      data = conf.data;
+      painel.querySelector('#davBxData').value = data;
+    }
     bOk.disabled = true;
     painel.querySelectorAll('input, select').forEach(x => { x.disabled = true; });
     const ok = [], falha = [];

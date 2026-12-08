@@ -9,10 +9,13 @@
    ========================================================================================== */
 (function(){
   'use strict';
-  var PORTAL_VERSAO = '5.2';
+  var PORTAL_VERSAO = '5.3';
 
   // Mais recente primeiro. id = identificador estável (nunca reaproveitar). Texto: frases curtas e simples.
   var NOVIDADES = [
+{ id:'2026-12-08-baixa-confirma-data', versao:'5.3', data:'08/12/2026',
+titulo:'Baixas: o portal pede para confirmar a data do pagamento',
+texto:'Antes de concluir qualquer baixa (A receber, DAV, A pagar, dívida, e também as baixas em lote), abre uma janela mostrando em que dia o valor vai entrar no caixa e em qual mês aparece nos recebimentos ou pagamentos, e pede que você confirme a data. Use sempre a data em que o dinheiro foi efetivamente recebido ou pago, não a data em que você está lançando. Se a data digitada for mais de 2 dias depois do vencimento, a janela avisa em amarelo para conferir. Data futura não é aceita. Na tela A receber, o quadro ganhou notas explicando o que entra em “A receber no período”, o aviso dos títulos vencidos antes do período, o quadro “Como uma baixa mexe nestes números” e a lista das baixas dos últimos 7 dias. Na aba Resumo do PDV, há agora o quadro “O que compõe o Fechamento do caixa” (por forma de pagamento) e um “?” nos cartões Vendas por itens, Fechamento, Cupons, Ticket médio e Média por dia explicando como cada número é calculado. Também corrigimos a tabela dia a dia do quadro “O que compõe as Vendas por itens”, que mostrava o Fechamento de cada dia de forma incorreta.' },
 { id:'2026-12-08-pdv-compoe-vendas-itens', versao:'5.2', data:'08/12/2026',
 titulo:'PDV Resumo: veja o que compõe as Vendas por itens',
 texto:'Na aba Resumo do PDV, logo abaixo dos cartões de cima, há um quadro “O que compõe as Vendas por itens”. Toque nele para abrir: mostra mercadorias (por peso e por unidade) mais a taxa de entrega, o que entra e o que não entra na conta, e uma tabela dia a dia comparando com o Fechamento do caixa.' },
