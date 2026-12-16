@@ -1551,8 +1551,25 @@ function fcLinhasDinheiro(d, fmt){
 // esse número; para PIX, TED, cartão e dinheiro, grava a marca "SEM BOLETO (forma)" em vez de travar o lançamento.
 function numeroBoletoParaEnvio(forma, informado){
   const n = String(informado||'').trim();
-  if(n) return n;
+  // Cheque emitido pela empresa (talão Santander) — v5.4 (16/12/2026): o nº do cheque fica no mesmo campo do boleto, com o
+  // prefixo "CHEQUE" para não ser confundido com um boleto de mesmo número (nem disparar o alerta de duplicidade por "mesmo boleto").
+  if(n) return (forma==='Cheque' && !/^(chq|cheque)\b/i.test(n)) ? 'CHEQUE ' + n : n;
   return (forma && forma!=='Boleto') ? 'SEM BOLETO (' + forma + ')' : '';
+}
+// Formas de pagamento oferecidas nas telas de A pagar. "Cheque" só existe para pagar: o recebimento por cheque tem fluxo próprio (Cheques Recebidos).
+function formasBaixa(tipo){ return ['PIX','Boleto','TED','Cartão','Dinheiro'].concat(tipo==='pagar' ? ['Cheque'] : []); }
+// No lançamento de A pagar, quando a forma é Cheque a coluna "Nº do boleto" vira "Nº do cheque" e aparece uma dica de como usar o vencimento.
+function atualizarRotuloChequePagar(){
+  const sel = document.querySelector('#formFields select[name="forma"]');
+  const cheque = !!sel && sel.value==='Cheque' && currentType==='pagar';
+  document.querySelectorAll('#parcelasWrap .parcela-row').forEach(row=>{
+    const inp = row.querySelector('.parcela-boleto'); if(!inp) return;
+    const lab = inp.closest('.field') ? inp.closest('.field').querySelector('label') : null;
+    if(lab) lab.textContent = cheque ? 'Nº do cheque' : 'Nº do boleto ou orçamento';
+    inp.placeholder = cheque ? 'ex: 000123 (opcional)' : 'opcional';
+  });
+  const dica = document.getElementById('chequePagarDica');
+  if(dica) dica.style.display = cheque ? '' : 'none';
 }
 function nomeContaPorId(id){
   const c = ((typeof CADASTROS!=='undefined' && CADASTROS.contasBancarias) || []).find(x=>String(x.id)===String(id));
@@ -2056,7 +2073,7 @@ async function openEditarBaixaForm(id){
       <div class="field"><label>Data do pagamento</label><input type="date" id="editBaixaData" value="${item.data_pagamento ? String(item.data_pagamento).slice(0,10) : todayISO()}"></div>
       <div class="field"><label>Forma de pagamento</label>
         <select id="editBaixaForma">
-          ${['PIX','Boleto','TED','Cartão','Dinheiro'].map(f=>`<option ${item.forma_pagamento===f?'selected':''}>${f}</option>`).join('')}
+          ${formasBaixa('pagar').map(f=>`<option ${item.forma_pagamento===f?'selected':''}>${f}</option>`).join('')}
         </select>
       </div>
       <div class="field"><label>Conta bancária</label>
@@ -5473,7 +5490,7 @@ function baixarModeloImportacao(){
   const folhas = [
     {
       nome: 'Contas a Pagar',
-      instrucao: 'Preencha uma linha por título a pagar (ou por boleto, quando uma mesma NF gerar vários boletos parcelados — repita a linha trocando só Vencimento/Valor/Nº do Boleto). Vencimento deve ser uma data real do Excel (não texto). Forma de Pagamento sugerida: PIX, Boleto, TED, Cartão ou Dinheiro. Fornecedor e Categoria são criados automaticamente se ainda não existirem. "Nº da NF/Pedido" é o número da Nota Fiscal — se o fornecedor não emitir NF, informe o número do Pedido no mesmo campo. "Nº do Boleto/Duplicata" é opcional e identifica cada boleto individualmente quando há mais de um por NF. "ID Fornecedor" é opcional: preencha só se já souber o ID exato do fornecedor cadastrado (evita duplicar cadastro por causa de grafia diferente) — deixe em branco para fornecedor novo. Uma observação começando com "NAO IMPORTAR" faz a linha ser pulada (sem erro).',
+      instrucao: 'Preencha uma linha por título a pagar (ou por boleto, quando uma mesma NF gerar vários boletos parcelados — repita a linha trocando só Vencimento/Valor/Nº do Boleto). Vencimento deve ser uma data real do Excel (não texto). Forma de Pagamento sugerida: PIX, Boleto, TED, Cartão, Dinheiro ou Cheque. Fornecedor e Categoria são criados automaticamente se ainda não existirem. "Nº da NF/Pedido" é o número da Nota Fiscal — se o fornecedor não emitir NF, informe o número do Pedido no mesmo campo. "Nº do Boleto/Duplicata" é opcional e identifica cada boleto individualmente quando há mais de um por NF. "ID Fornecedor" é opcional: preencha só se já souber o ID exato do fornecedor cadastrado (evita duplicar cadastro por causa de grafia diferente) — deixe em branco para fornecedor novo. Uma observação começando com "NAO IMPORTAR" faz a linha ser pulada (sem erro).',
       cabecalho: ['Fornecedor', 'Categoria', 'Vencimento', 'Valor Original (R$)', 'Forma de Pagamento', 'Nº da NF/Pedido', 'Observações', 'ID Fornecedor (opcional)', 'Nº do Boleto/Duplicata (opcional)'],
       larguras: [28, 20, 14, 18, 14, 18, 40, 20, 22],
     },
@@ -5722,7 +5739,7 @@ const FIELD_SETS = {
     {name:'credor', label:'Fornecedor/Credor', type:'cadastro', cadastro:'fornecedores', full:true},
     {name:'categoria', label:'Categoria', type:'cadastro', cadastro:'categoriasDespesa', full:true, required:true},
     {name:'documento', label:'Número da NF (ou do Pedido, se não houver NF)', type:'text', full:true},
-    {name:'forma', label:'Forma de pagamento (obrigatória)', type:'select', required:true, options:['PIX','Boleto','TED','Cartão','Dinheiro']},
+    {name:'forma', label:'Forma de pagamento (obrigatória)', type:'select', required:true, options:['PIX','Boleto','TED','Cartão','Dinheiro','Cheque']},
     {name:'data_pagamento', label:'Data de pagamento (opcional, se já foi pago agora)', type:'date', optionalDate:true},
     {name:'conta_bancaria', label:'Conta bancária / PIX / Caixa (se já foi pago)', type:'cadastro', cadastro:'contasBancarias', full:true},
     {name:'observacoes', label:'Observações', type:'text', full:true},
@@ -6017,7 +6034,8 @@ function renderFormFields(prefill){
     // Campo "forma" de Contas a Receber ganha onchange pra alternar pra lista de cheques quando
     // a forma escolhida é "Cheque" (ver toggleChequesReceber/renderChequesReceber abaixo).
     const selectExtraAttr = (f.type==='select' && f.name==='forma' && currentType==='receber')
-      ? ` onchange="toggleChequesReceber(this.value)"` : '';
+      ? ` onchange="toggleChequesReceber(this.value)"`
+      : ((f.type==='select' && f.name==='forma' && currentType==='pagar') ? ` onchange="atualizarRotuloChequePagar()"` : '');
     const inputHTML = f.type==='select'
       ? `<select name="${f.name}"${selectExtraAttr}>${f.required ? `<option value="" ${val===''?'selected':''}>Selecione…</option>` : ''}${f.options.map(o=>`<option ${val===o?'selected':''}>${o}</option>`).join('')}</select>`
       : `<input name="${f.name}" type="${f.type}" value="${val}"${stepAttr} />`;
@@ -6089,6 +6107,7 @@ function renderParcelasPagar(prefill){
   `;
   document.getElementById('parcelasWrap').innerHTML = `
     <div class="section-title" style="margin-top:4px;">Parcelas / boletos</div>
+    <p id="chequePagarDica" style="display:none; font-size:12.5px; color:var(--ink-soft); margin:0 0 10px; background:var(--paper-2); border:1px solid var(--border); border-radius:10px; padding:10px 12px;">Pagamento por <strong>cheque</strong>: em cada parcela, o <strong>vencimento</strong> é a data em que o cheque será descontado da conta (no cheque pré-datado, a data escrita nele). Informe o número do cheque. Ao dar baixa, escolha a conta (Santander) e use a data em que o cheque realmente compensou.</p>
     ${geradorHTML}
     ${linhas}
     <button type="button" class="btn ghost" id="parcelaAdicionar" style="margin-top:4px;">+ Adicionar parcela</button>
@@ -6103,6 +6122,7 @@ function renderParcelasPagar(prefill){
     parcelasPagar.push({valor:'', vencimento:'', numero_boleto:''});
     renderParcelasPagar();
   });
+  atualizarRotuloChequePagar();
   document.querySelectorAll('#parcelasWrap .parcela-remover').forEach(btn=>{
     btn.addEventListener('click', e=>{
       const idx = Number(e.currentTarget.dataset.idx);
@@ -6840,7 +6860,7 @@ function renderRenegociacaoCredorDetail(){
       <label>Forma de pagamento dos novos títulos (obrigatória)</label>
       <select id="renegFormaSelect">
         <option value="" ${!renegCredorState.forma?'selected':''}>Selecione…</option>
-        ${['PIX','Boleto','TED','Cartão','Dinheiro'].map(f=>`<option ${renegCredorState.forma===f?'selected':''}>${f}</option>`).join('')}
+        ${formasBaixa('pagar').map(f=>`<option ${renegCredorState.forma===f?'selected':''}>${f}</option>`).join('')}
       </select>
       <p style="font-size:11.5px; color:var(--ink-soft); margin:6px 0 0;">${renegCredorState.forma==='Boleto' ? 'Informe o número do boleto de cada parcela.' : 'Sem boleto: o título é gravado como "SEM BOLETO (' + escapeHtml(renegCredorState.forma||'forma escolhida') + ')".'}</p>
     </div>
@@ -7091,7 +7111,7 @@ function renderBaixaLoteCredorDetail(){
       <div class="field"><label>Valor total pago (R$)</label><input type="number" step="0.01" id="lotePagarValorPago" value="${escapeHtml(String(baixaLotePagarState.valorPago))}"></div>
       <div class="field"><label>Data</label><input type="date" id="lotePagarData" value="${baixaLotePagarState.data||todayISO()}"></div>
       <div class="field"><label>Forma de pagamento</label>
-        <select id="lotePagarForma"><option value="">Selecione…</option>${['PIX','Boleto','TED','Cartão','Dinheiro'].map(f=>`<option ${((baixaLotePagarState.forma||'')===f)?'selected':''}>${f}</option>`).join('')}</select>
+        <select id="lotePagarForma"><option value="">Selecione…</option>${formasBaixa('pagar').map(f=>`<option ${((baixaLotePagarState.forma||'')===f)?'selected':''}>${f}</option>`).join('')}</select>
       </div>
       <div class="field"><label>Conta bancária (de onde saiu)</label><select id="lotePagarConta">${optionsContaBancaria(baixaLotePagarState.contaBancariaId)}</select></div>
       <div class="field full"><label>Observações</label><input type="text" id="lotePagarObservacoes" placeholder="opcional" value="${escapeHtml(baixaLotePagarState.observacoes||'')}"></div>
@@ -7440,7 +7460,7 @@ function renderBaixaForm(fase, saldo, item){
         <div class="field"><label>Valor a confirmar</label><input type="text" value="${fmtBRL(saldo)}" disabled></div>
         <div class="field"><label>Data do pagamento</label><input type="date" name="data" value="${todayISO()}"></div>
         <div class="field"><label>Forma de pagamento</label>
-          <select name="forma"><option value="">Selecione…</option><option>PIX</option><option>Boleto</option><option>TED</option><option>Cartão</option><option>Dinheiro</option></select>
+          <select name="forma"><option value="">Selecione…</option>${formasBaixa(baixaState.tipo).map(f=>`<option>${f}</option>`).join('')}</select>
         </div>
         ${campoCodigo}
         ${campoJurosMora}
@@ -7454,7 +7474,7 @@ function renderBaixaForm(fase, saldo, item){
         <div class="field"><label>Valor pago agora (R$)</label><input type="number" step="0.01" name="valor" value="${saldo.toFixed(2)}"></div>
         <div class="field"><label>Data</label><input type="date" name="data" value="${todayISO()}"></div>
         <div class="field"><label>Forma de pagamento</label>
-          <select name="forma"><option value="">Selecione…</option><option>PIX</option><option>Boleto</option><option>TED</option><option>Cartão</option><option>Dinheiro</option></select>
+          <select name="forma"><option value="">Selecione…</option>${formasBaixa(baixaState.tipo).map(f=>`<option>${f}</option>`).join('')}</select>
         </div>
         ${campoCodigo}
         ${campoJurosMora}

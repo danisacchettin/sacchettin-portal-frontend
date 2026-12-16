@@ -9,10 +9,13 @@
    ========================================================================================== */
 (function(){
   'use strict';
-  var PORTAL_VERSAO = '5.3';
+  var PORTAL_VERSAO = '5.4';
 
   // Mais recente primeiro. id = identificador estável (nunca reaproveitar). Texto: frases curtas e simples.
   var NOVIDADES = [
+{ id:'2026-12-16-pagar-cheque', versao:'5.4', data:'16/12/2026',
+titulo:'Contas a pagar: agora dá para pagar com cheque',
+texto:'Na tela de Contas a pagar, a Forma de pagamento ganhou a opção Cheque. Ela aparece ao lançar uma conta nova, ao dar baixa (individual ou em lote), ao editar uma baixa e ao renegociar com um credor. Ao escolher Cheque no lançamento, o campo do boleto vira Nº do cheque, e o vencimento passa a ser a data em que o cheque será descontado da conta (no cheque pré-datado, a data escrita nele). Ao dar baixa, escolha a conta do banco de onde o cheque saiu (por exemplo, Santander) e use a data em que o cheque realmente compensou. Em A receber nada mudou: os cheques recebidos continuam no mesmo lugar de sempre.' },
 { id:'2026-12-08-baixa-confirma-data', versao:'5.3', data:'08/12/2026',
 titulo:'Baixas: o portal pede para confirmar a data do pagamento',
 texto:'Antes de concluir qualquer baixa (A receber, DAV, A pagar, dívida, e também as baixas em lote), abre uma janela mostrando em que dia o valor vai entrar no caixa e em qual mês aparece nos recebimentos ou pagamentos, e pede que você confirme a data. Use sempre a data em que o dinheiro foi efetivamente recebido ou pago, não a data em que você está lançando. Se a data digitada for mais de 2 dias depois do vencimento, a janela avisa em amarelo para conferir. Data futura não é aceita. Na tela A receber, o quadro ganhou notas explicando o que entra em “A receber no período”, o aviso dos títulos vencidos antes do período, o quadro “Como uma baixa mexe nestes números” e a lista das baixas dos últimos 7 dias. Na aba Resumo do PDV, há agora o quadro “O que compõe o Fechamento do caixa” (por forma de pagamento) e um “?” nos cartões Vendas por itens, Fechamento, Cupons, Ticket médio e Média por dia explicando como cada número é calculado. Também corrigimos a tabela dia a dia do quadro “O que compõe as Vendas por itens”, que mostrava o Fechamento de cada dia de forma incorreta.' },
