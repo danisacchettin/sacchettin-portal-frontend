@@ -9,10 +9,13 @@
    ========================================================================================== */
 (function(){
   'use strict';
-  var PORTAL_VERSAO = '5.7';
+  var PORTAL_VERSAO = '5.7.1';
 
   // Mais recente primeiro. id = identificador estável (nunca reaproveitar). Texto: frases curtas e simples.
   var NOVIDADES = [
+{ id:'2026-12-26-estoque-erro', versao:'5.7.1', data:'26/12/2026',
+titulo:'Estoque e CMV e Metas voltam a carregar; telas passam a mostrar o erro quando algo falha',
+texto:'Corrigido um erro no servidor que impedia o Painel de Estoque e o plano de Metas x vendas de carregar. Nas telas de Estoque e Trabalhista, se algo falhar, agora aparece a mensagem de erro em vez de ficar “Carregando…” para sempre.' },
 { id:'2026-12-26-escala-ec141', versao:'5.7', data:'26/12/2026',
 titulo:'Trabalhista > Escala: grade preenchida, alertas da nova lei e sugestão de escala',
 texto:'A aba Escala agora abre já com a escala salva (antes aparecia toda em Folga). Ao mexer na grade, o portal avisa na hora se algo passa do que a nova regra (EC 141/2026) prevê: mais de 42h na semana, menos de 2 folgas, mais de 6 dias seguidos, menos de 11h entre um dia e outro e domingo sem folga em 3 semanas. O botão “Sugerir escala” monta uma escala que cumpre essas regras; ela só é gravada quando você clicar em Salvar grade.' },

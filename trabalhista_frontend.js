@@ -54,13 +54,17 @@ function trabMudarAba(aba) {
 async function trabRenderAbaAtual() {
   const el = document.getElementById('trabConteudo');
   if (!el) return;
-  if (_trabAbaAtual === 'painel') return trabRenderPainel(el);
-  if (_trabAbaAtual === 'cadastro') return trabRenderCadastro(el);
-  if (_trabAbaAtual === 'escala') return trabRenderEscala(el);
-  if (_trabAbaAtual === 'calendario') return trabRenderCalendario(el);
-  if (_trabAbaAtual === 'documentos') return trabRenderDocumentos(el);
-  if (_trabAbaAtual === 'ponto') return trabRenderPonto(el);
-  if (_trabAbaAtual === 'parametros') return trabRenderParametros(el);
+  try {
+    if (_trabAbaAtual === 'painel') return await trabRenderPainel(el);
+    if (_trabAbaAtual === 'cadastro') return await trabRenderCadastro(el);
+    if (_trabAbaAtual === 'escala') return await trabRenderEscala(el);
+    if (_trabAbaAtual === 'calendario') return await trabRenderCalendario(el);
+    if (_trabAbaAtual === 'documentos') return await trabRenderDocumentos(el);
+    if (_trabAbaAtual === 'ponto') return await trabRenderPonto(el);
+    if (_trabAbaAtual === 'parametros') return await trabRenderParametros(el);
+  } catch (e) {
+    el.innerHTML = `<p style="color:#c0392b">Erro ao carregar: ${escapeHtml(e.message || String(e))}</p>`;
+  }
 }
 
 /* ---------------------------------- PAINEL ---------------------------------- */

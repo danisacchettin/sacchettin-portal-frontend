@@ -53,12 +53,12 @@
     if (!el) return;
     el.innerHTML = 'Carregando...';
     try {
-      if (estAbaAtual === 'painel') return estRenderPainel(el);
-      if (estAbaAtual === 'reposicao') return estRenderReposicao(el);
-      if (estAbaAtual === 'cmv') return estRenderCmvMargem(el);
-      if (estAbaAtual === 'cmv-mes') return estRenderCmvMes(el);
-      if (estAbaAtual === 'contagem') return estRenderContagem(el);
-      if (estAbaAtual === 'configuracao') return estRenderConfiguracao(el);
+      if (estAbaAtual === 'painel') return await estRenderPainel(el);
+      if (estAbaAtual === 'reposicao') return await estRenderReposicao(el);
+      if (estAbaAtual === 'cmv') return await estRenderCmvMargem(el);
+      if (estAbaAtual === 'cmv-mes') return await estRenderCmvMes(el);
+      if (estAbaAtual === 'contagem') return await estRenderContagem(el);
+      if (estAbaAtual === 'configuracao') return await estRenderConfiguracao(el);
     } catch (e) {
       el.innerHTML = `<p style="color:#c0392b">Erro ao carregar: ${escapeHtml(e.message || String(e))}</p>`;
     }
