@@ -9,10 +9,16 @@
    ========================================================================================== */
 (function(){
   'use strict';
-  var PORTAL_VERSAO = '5.4';
+  var PORTAL_VERSAO = '5.6';
 
   // Mais recente primeiro. id = identificador estável (nunca reaproveitar). Texto: frases curtas e simples.
   var NOVIDADES = [
+{ id:'2026-12-26-trabalhista-estoque-metas', versao:'5.6', data:'26/12/2026',
+titulo:'Novos módulos: Trabalhista, Estoque e CMV, e Metas de venda',
+texto:'No menu Gestão há três itens novos. Trabalhista: painel de alertas, cadastro trabalhista dos funcionários, escala, calendário, ponto e documentos para assinatura (os modelos começam em rascunho até a revisão da Dra. Danielle). Estoque e CMV: contagem inicial de 30/11, famílias de matéria-prima, reposição, CMV e margem. Vendas e metas: a tela inicial mostra a meta do mês com os valores do PDV e do DAV. A classificação de alguns itens de carne do estoque foi sugerida e ainda precisa de conferência.' },
+{ id:'2026-12-16-cheque-compras-notas', versao:'5.5', data:'16/12/2026',
+titulo:'Cheque pré-datado em Nova compra e nas Notas de entrada',
+texto:'Em Compras e custos (Rateio, Lançamento direto e Vários produtos) e na autorização das Notas de entrada, a Forma de pagamento agora tem Cheque. Informe a data de cada cheque (o “bom para”, que passa a ser o vencimento) e o número do primeiro: os seguintes são numerados em sequência e você pode corrigir data e número de qualquer um. Cada cheque vira uma conta a pagar em aberto e só sai do caixa quando você der a baixa, na data em que o cheque compensar.' },
 { id:'2026-12-16-pagar-cheque', versao:'5.4', data:'16/12/2026',
 titulo:'Contas a pagar: agora dá para pagar com cheque',
 texto:'Na tela de Contas a pagar, a Forma de pagamento ganhou a opção Cheque. Ela aparece ao lançar uma conta nova, ao dar baixa (individual ou em lote), ao editar uma baixa e ao renegociar com um credor. Ao escolher Cheque no lançamento, o campo do boleto vira Nº do cheque, e o vencimento passa a ser a data em que o cheque será descontado da conta (no cheque pré-datado, a data escrita nele). Ao dar baixa, escolha a conta do banco de onde o cheque saiu (por exemplo, Santander) e use a data em que o cheque realmente compensou. Em A receber nada mudou: os cheques recebidos continuam no mesmo lugar de sempre.' },

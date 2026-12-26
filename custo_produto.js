@@ -31,12 +31,17 @@ let custoProdutoAba = 'rateio';
    - PIX / TED / Dinheiro: pago na data informada (padrão = data da compra) e, se escolher a conta, sai do Fluxo de Caixa.
    - Boleto: em aberto no vencimento (pode parcelar).
    - Cartão: em aberto no vencimento da FATURA — cartão é dívida: o DRE lança o custo no mês da fatura e a saída
-     de caixa só acontece quando a fatura for paga. */
+     de caixa só acontece quando a fatura for paga.
+   - Cheque (16/12/2026): um título em aberto por cheque; a data do cheque ("bom para") é o vencimento e a saída de
+     caixa só acontece quando o cheque compensar (baixa manual). Informe o nº do 1º cheque e as demais numerações
+     saem em sequência; datas mensais; cada data/número pode ser corrigido na lista. EXIGE o backend atualizado
+     (src/routes/produtos.js, planoTitulo com cheque): sem ele o servidor lançaria como PAGO. */
 function pagamentoRateioHtml(px, est){
     est = est || {};
-    const formas = ['PIX','Boleto','TED','Cartão','Dinheiro'];
+    const formas = ['PIX','Boleto','TED','Cartão','Dinheiro','Cheque'];
     const opt = formas.map(f=>`<option value="${f}" ${est.forma===f?'selected':''}>${f}</option>`).join('');
     const contas = (CADASTROS.contasBancarias||[]).map(c=>`<option value="${c.id}" ${String(est.conta)===String(c.id)?'selected':''}>${escapeHtml(c.nome_conta||c.nome||'')}</option>`).join('');
+    const chequesIni = (est.cheques||[]).map((c,i,arr)=>chequeLinhaHtml(i, arr.length, c.vencimento, c.numero, true, true)).join('');
     const parc = [1,2,3,4,5,6,7,8,9,10,11,12].map(n=>`<option value="${n}" ${String(est.parcelas||'1')===String(n)?'selected':''}>${n}x</option>`).join('');
     return `<div id="${px}PagBox" style="border:1px solid var(--border); background:var(--paper-2); border-radius:10px; padding:12px 14px; margin:12px 0;">
         <div style="font-size:13px; font-weight:700; margin-bottom:2px;">Pagamento desta compra (lança também em Contas a Pagar)</div>
@@ -50,7 +55,21 @@ function pagamentoRateioHtml(px, est){
           <div class="field" data-pag="parc"><label>Parcelas</label><select id="${px}Parcelas">${parc}</select></div>
           <div class="field" data-pag="boleto"><label>Nº do boleto (opcional)</label><input type="text" id="${px}Boleto" value="${escapeHtml(est.boleto||'')}"></div>
         </div>
+        <div data-pag="cheques" style="display:none; margin-top:10px;">
+          <div style="font-size:12px; font-weight:700; margin-bottom:2px;">Cheques desta compra</div>
+          <div style="font-size:11.5px; color:var(--ink-soft); margin-bottom:4px;">A data de cada cheque é o vencimento (o "bom para"). Preenchi as datas (mensais) e os números (em sequência) a partir do 1º; corrija o que for diferente.</div>
+          <div id="${px}ChequesLista">${chequesIni}</div>
+        </div>
         <div id="${px}PagDica" style="font-size:12px; margin-top:8px; color:var(--ink-soft);"></div>
+      </div>`;
+}
+
+function chequeLinhaHtml(i, n, data, numero, dm, nm){
+    const md = dm ? ' data-manual="1"' : '', mn = nm ? ' data-manual="1"' : '';
+    return `<div class="chq-row" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:4px 0;">
+        <span style="min-width:78px; font-size:12px;">Cheque ${i+1}/${n}</span>
+        <input type="date" class="chq-d" value="${escapeHtml(data||'')}"${md} title="Data do cheque (bom para) = vencimento">
+        <input type="text" class="chq-n" value="${escapeHtml(numero||'')}"${mn} placeholder="Nº do cheque" style="width:150px;">
       </div>`;
 }
 
@@ -60,31 +79,67 @@ function wirePagamentoRateio(px, getDataCompra){
     const show = (k,v)=>{ const el = box.querySelector(`[data-pag="${k}"]`); if(el) el.style.display = v ? '' : 'none'; };
     const atualizar = ()=>{
         const f = sel.value;
-        const cartao = /cart/i.test(f), boleto = /boleto/i.test(f), avista = !!f && !cartao && !boleto;
-        show('doc', !!f); show('pago', avista); show('conta', avista); show('venc', cartao||boleto); show('parc', cartao||boleto); show('boleto', boleto);
-        document.getElementById(px+'VencLbl').textContent = cartao ? 'Vencimento da fatura do cartão (obrigatório)' : 'Vencimento (obrigatório)';
+        const cartao = /cart/i.test(f), boleto = /boleto/i.test(f), cheque = /cheque/i.test(f), avista = !!f && !cartao && !boleto && !cheque;
+        show('doc', !!f); show('pago', avista); show('conta', avista||cheque); show('venc', cartao||boleto||cheque); show('parc', cartao||boleto||cheque); show('boleto', boleto||cheque); show('cheques', cheque);
+        document.getElementById(px+'VencLbl').textContent = cartao ? 'Vencimento da fatura do cartão (obrigatório)' : cheque ? 'Data do 1º cheque — bom para (obrigatório)' : 'Vencimento (obrigatório)';
+        const bl = box.querySelector('[data-pag="boleto"] label'); if(bl) bl.textContent = cheque ? 'Nº do 1º cheque (opcional)' : 'Nº do boleto (opcional)';
+        const cl = box.querySelector('[data-pag="conta"] label'); if(cl) cl.textContent = cheque ? 'Conta do cheque (opcional)' : 'Conta / PIX / Caixa de onde saiu';
+        if(cheque) gerarCheques();
         const dp = document.getElementById(px+'DataPag');
         if(avista && !dp.value && typeof getDataCompra==='function') dp.value = getDataCompra() || todayISO();
         const dica = document.getElementById(px+'PagDica');
-        dica.textContent = !f ? '' : cartao
+        dica.textContent = !f ? '' : cheque
+          ? 'Cada cheque vira um título em aberto, vencendo na data do cheque. Não sai do caixa agora: dê a baixa em Contas a pagar quando o cheque compensar, com a conta e a data reais.'
+          : cartao
           ? 'Cartão é dívida: o título entra em aberto no vencimento da fatura (o DRE lança o custo no mês da fatura) e só vira saída de caixa quando a fatura for paga.'
           : boleto ? 'O título entra em aberto no vencimento; parcelas são lançadas mês a mês.'
           : 'O título entra como pago na data informada, na categoria Compras de mercadorias (COGS)' + (document.getElementById(px+'Conta').value ? ' e sai do Fluxo de Caixa da conta escolhida.' : '. Escolha a conta para que também saia do Fluxo de Caixa.');
     };
+    // Gera as linhas de cheque (data mensal + nº em sequência) sem apagar o que a pessoa corrigiu à mão.
+    function gerarCheques(){
+        const lista = document.getElementById(px+'ChequesLista'); if(!lista) return;
+        const n = Math.max(1, Math.min(12, Number(document.getElementById(px+'Parcelas').value)||1));
+        const base = document.getElementById(px+'Venc').value, num = document.getElementById(px+'Boleto').value.trim();
+        const atual = Array.from(lista.querySelectorAll('.chq-row')).map(r=>({d:r.querySelector('.chq-d'), n:r.querySelector('.chq-n')}));
+        let html = '';
+        for(let i=0;i<n;i++){
+            const a = atual[i]||null;
+            const dm = !!(a && a.d.dataset.manual), nm = !!(a && a.n.dataset.manual);
+            const d = dm ? a.d.value : (base ? somarMesesISO(base, i) : '');
+            const nn = nm ? a.n.value : proximoNumeroCheque(num, i);
+            html += chequeLinhaHtml(i, n, d, nn, dm, nm);
+        }
+        lista.innerHTML = html;
+        lista.querySelectorAll('input').forEach(inp=>inp.addEventListener('input', ()=>{ inp.dataset.manual = '1'; }));
+    }
     sel.addEventListener('change', atualizar);
     document.getElementById(px+'Conta').addEventListener('change', atualizar);
+    ['Venc','Parcelas','Boleto'].forEach(k=>{ const el = document.getElementById(px+k); if(el){ el.addEventListener('change', ()=>{ if(/cheque/i.test(sel.value)) gerarCheques(); }); el.addEventListener('input', ()=>{ if(k==='Boleto' && /cheque/i.test(sel.value)) gerarCheques(); }); } });
     atualizar();
+    const listaIni = document.getElementById(px+'ChequesLista');
+    if(listaIni) listaIni.querySelectorAll('input').forEach(inp=>inp.addEventListener('input', ()=>{ inp.dataset.manual = '1'; }));
 }
 
 function lerPagamentoRateio(px){
     const g = id => { const el = document.getElementById(px+id); return el ? el.value : ''; };
     if(!document.getElementById(px+'Forma')) return null;
-    return { forma:g('Forma'), documento:g('Documento').trim(), dataPagamento:g('DataPag'), conta:g('Conta'), vencimento:g('Venc'), parcelas:g('Parcelas')||'1', boleto:g('Boleto').trim() };
+    const cheques = Array.from(document.querySelectorAll('#'+px+'ChequesLista .chq-row')).map(r=>({ vencimento:r.querySelector('.chq-d').value, numero:r.querySelector('.chq-n').value.trim() }));
+    return { forma:g('Forma'), documento:g('Documento').trim(), dataPagamento:g('DataPag'), conta:g('Conta'), vencimento:g('Venc'), parcelas:g('Parcelas')||'1', boleto:g('Boleto').trim(), cheques };
 }
 
 // Converte o estado do formulário nos campos que o POST /api/produtos/rateio espera.
 function pagamentoParaApi(pg){
     if(!pg || !pg.forma) return {};
+    if(/cheque/i.test(pg.forma)){
+        const lista = pg.cheques||[];
+        if(!lista.length || lista.some(c=>!c.vencimento)) throw new Error('Cheque: informe a data (bom para) de todos os cheques.');
+        return {
+            forma_pagamento: pg.forma, documento: pg.documento || undefined,
+            conta_bancaria_id: pg.conta || undefined,
+            cheques: lista.map(c=>({ vencimento:c.vencimento, numero:c.numero||'' })),
+            vencimento: lista[0].vencimento, parcelas: lista.length, numero_boleto: lista[0].numero || undefined,
+        };
+    }
     const cartao = /cart/i.test(pg.forma), boleto = /boleto/i.test(pg.forma);
     if((cartao||boleto) && !pg.vencimento) throw new Error(cartao ? 'Cartão: informe o vencimento da fatura em que esta compra será cobrada.' : 'Boleto: informe o vencimento.');
     return {
@@ -97,8 +152,12 @@ function pagamentoParaApi(pg){
     };
 }
 
-function msgTituloGerado(salvo){
-    return (salvo && salvo.contas_pagar_codigo) ? ` · lançado em Contas a Pagar (título ${salvo.contas_pagar_codigo})` : '';
+function msgTituloGerado(salvo, forma){
+    let t = (salvo && salvo.contas_pagar_codigo) ? ` · lançado em Contas a Pagar (título ${salvo.contas_pagar_codigo})` : '';
+    // Proteção: cheque nunca nasce pago. Se o servidor (ainda sem a versão de cheque) devolver "Pago Total", avisa em vermelho.
+    if(/cheque/i.test(forma||'') && salvo && (salvo.contas_pagar||[]).some(x=>x.status==='Pago Total'))
+        t += ' ⚠ ATENÇÃO: o servidor lançou o cheque como PAGO. Avise o escritório antes de continuar: o servidor ainda não está atualizado para cheque.';
+    return t;
 }
 
 
@@ -346,7 +405,7 @@ async function salvarRateio(){
           // A mensagem vai DEPOIS de redesenhar a tela (antes ela era escrita num elemento que o redesenho apagava em seguida,
           // então a pessoa nunca via a confirmação de que salvou).
           const msg2 = document.getElementById('rateioMsg');
-          if(msg2){ msg2.textContent = 'Rateio salvo com sucesso ✓' + msgTituloGerado(salvo); msg2.style.color = 'var(--olive)'; msg2.style.display='block'; }
+          if(msg2){ msg2.textContent = 'Rateio salvo com sucesso ✓' + msgTituloGerado(salvo, pagApi.forma_pagamento); msg2.style.color = 'var(--olive)'; msg2.style.display='block'; }
     }catch(err){
           msg.textContent = 'Erro: ' + err.message; msg.style.color='var(--red)'; msg.style.display='block';
           btn.disabled = false;
@@ -425,7 +484,7 @@ async function salvarDireto(){
       await carregarCadastros();
           renderAbaRateioModo2();
           const msg2 = document.getElementById('diretoMsg');
-          if(msg2){ msg2.textContent = 'Lançamento salvo com sucesso ✓' + msgTituloGerado(salvo); msg2.style.color='var(--olive)'; msg2.style.display='block'; }
+          if(msg2){ msg2.textContent = 'Lançamento salvo com sucesso ✓' + msgTituloGerado(salvo, pagApi.forma_pagamento); msg2.style.color='var(--olive)'; msg2.style.display='block'; }
     }catch(err){
           msg.textContent = 'Erro: ' + err.message; msg.style.color='var(--red)'; msg.style.display='block';
           btn.disabled = false;
@@ -582,7 +641,7 @@ async function salvarMultiplo(){
           const pagApi = pagamentoParaApi(pag);
           if(pagApi.forma_pagamento && !pagApi.documento && nota) pagApi.documento = nota;
           const totalNota = itensValidos.reduce((a,it)=>a+(parseFloat(it.valor_pago)||0),0);
-          let codigoTitulo = null;
+          let codigoTitulo = null, avisoChequeMult = '';
           for(const [k,it] of itensValidos.entries()){
               const observacao = [nota ? `Nota ${nota}` : '', it.observacao || ''].filter(Boolean).join(' — ') || undefined;
               // UM título para a nota inteira: vai junto no primeiro produto, com o total da nota (valor_titulo).
@@ -599,6 +658,7 @@ async function salvarMultiplo(){
                         }],
               }, extra))});
               if(k===0 && salvoItem && salvoItem.contas_pagar_codigo) codigoTitulo = salvoItem.contas_pagar_codigo;
+              if(k===0 && salvoItem) avisoChequeMult = msgTituloGerado({contas_pagar: salvoItem.contas_pagar}, pagApi.forma_pagamento);
       }
 
       multiploItens = [];
@@ -606,7 +666,7 @@ async function salvarMultiplo(){
           await carregarCadastros();
           renderAbaMultiplo(false);
           const msg2 = document.getElementById('multiploMsg');
-          if(msg2){ msg2.textContent = 'Lançamentos salvos com sucesso ✓' + (codigoTitulo ? ` · nota lançada em Contas a Pagar (título ${codigoTitulo}, total ${fmtBRL(totalNota)})` : ''); msg2.style.color = 'var(--olive)'; msg2.style.display='block'; }
+          if(msg2){ msg2.textContent = 'Lançamentos salvos com sucesso ✓' + (codigoTitulo ? ` · nota lançada em Contas a Pagar (título ${codigoTitulo}, total ${fmtBRL(totalNota)})` : '') + avisoChequeMult; msg2.style.color = 'var(--olive)'; msg2.style.display='block'; }
     }catch(err){
           msg.textContent = 'Erro: ' + err.message; msg.style.color='var(--red)'; msg.style.display='block';
           btn.disabled = false;

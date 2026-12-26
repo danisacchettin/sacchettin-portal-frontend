@@ -17,6 +17,9 @@
     <script src="pdv_vendas.js" defer></script>
     <script src="notas_entrada.js" defer></script>
     <script src="novidades.js" defer></script>
+    <script src="trabalhista_frontend.js?v=20261226-1" defer></script>
+    <script src="estoque_frontend.js?v=20261226-1" defer></script>
+    <script src="metas_venda_frontend.js?v=20261226-1" defer></script>
     <style>
   :root{
     /* paleta clara — ivory quente + cards brancos foscos */
@@ -863,6 +866,8 @@ Fica fora de .wrap para continuar visível quando .wrap é escondido em @media p
     <button type="button" class="btn-mini" id="btnLogout">Sair</button>
   </div>
 
+  <div id="metasCartaoHome" style="display:none; margin-bottom:18px;"></div>
+
   <div class="section-title">Visão geral do dia</div>
   <div class="grid kpi-grid" id="kpiGrid"></div>
 
@@ -1309,6 +1314,9 @@ async function carregarDados(){
   // Alerta de atraso do PDV (06/11/2026) — mesmo cuidado: tem seu próprio try/catch interno
   // (ver atualizarAlertaPDV), pra nunca travar o resto do dashboard.
   atualizarAlertaPDV();
+  // Card "Meta do mês" no topo da tela do cliente (26/12/2026) — mesmo cuidado: try/catch
+  // próprio dentro de atualizarCartaoMetaHome (ver metas_venda_frontend.js).
+  if (typeof atualizarCartaoMetaHome === 'function') atualizarCartaoMetaHome();
 }
 
 function loadMockData(){
@@ -1558,6 +1566,21 @@ function numeroBoletoParaEnvio(forma, informado){
 }
 // Formas de pagamento oferecidas nas telas de A pagar. "Cheque" só existe para pagar: o recebimento por cheque tem fluxo próprio (Cheques Recebidos).
 function formasBaixa(tipo){ return ['PIX','Boleto','TED','Cartão','Dinheiro'].concat(tipo==='pagar' ? ['Cheque'] : []); }
+// Cheque pré-datado em compras e Notas de entrada: nº do 1º cheque -> sequência (000450, 000451...) e datas mensais.
+// Mesma regra do backend (src/routes/produtos.js): incrementa o último bloco de dígitos mantendo os zeros à esquerda.
+function proximoNumeroCheque(base, i){
+  const t = String(base==null ? '' : base).trim(); if(!t) return '';
+  if(!i) return t;
+  const m = t.match(/^(.*?)(\d+)(\D*)$/);
+  if(!m) return t + '-' + (i+1);
+  return m[1] + String(BigInt(m[2]) + BigInt(i)).padStart(m[2].length, '0') + m[3];
+}
+function somarMesesISO(iso, n){
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso||'')); if(!m) return '';
+  const t = new Date(Date.UTC(+m[1], +m[2]-1+n, 1));
+  const ult = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth()+1, 0)).getUTCDate();
+  return t.getUTCFullYear()+'-'+String(t.getUTCMonth()+1).padStart(2,'0')+'-'+String(Math.min(+m[3], ult)).padStart(2,'0');
+}
 // No lançamento de A pagar, quando a forma é Cheque a coluna "Nº do boleto" vira "Nº do cheque" e aparece uma dica de como usar o vencimento.
 function atualizarRotuloChequePagar(){
   const sel = document.querySelector('#formFields select[name="forma"]');
@@ -7945,7 +7968,10 @@ init();
     ]},
     { grupo:'Gestão', itens:[
       { id:'func',        rotulo:'Funcionários',           ic:'♦', alvo:'#btnFuncionarios' },
+      { id:'trab',        rotulo:'Trabalhista',            ic:'⏱', acao:abrirTrabalhista },
       { id:'custo',       rotulo:'Custo de produto',       ic:'▣', alvo:'#btnCustoProduto' },
+      { id:'estoque',     rotulo:'Estoque e CMV',          ic:'▥', acao:abrirEstoque },
+      { id:'metasvenda',  rotulo:'Vendas e metas',         ic:'◎', acao:abrirMetasVenda },
       { id:'carga',       rotulo:'Carga tributária',       ic:'◷', alvo:'#btnCargaTributaria' }
     ]},
     { grupo:'Relatórios', itens:[
