@@ -9,10 +9,13 @@
    ========================================================================================== */
 (function(){
   'use strict';
-  var PORTAL_VERSAO = '5.6.2';
+  var PORTAL_VERSAO = '5.7';
 
   // Mais recente primeiro. id = identificador estável (nunca reaproveitar). Texto: frases curtas e simples.
   var NOVIDADES = [
+{ id:'2026-12-26-escala-ec141', versao:'5.7', data:'26/12/2026',
+titulo:'Trabalhista > Escala: grade preenchida, alertas da nova lei e sugestão de escala',
+texto:'A aba Escala agora abre já com a escala salva (antes aparecia toda em Folga). Ao mexer na grade, o portal avisa na hora se algo passa do que a nova regra (EC 141/2026) prevê: mais de 42h na semana, menos de 2 folgas, mais de 6 dias seguidos, menos de 11h entre um dia e outro e domingo sem folga em 3 semanas. O botão “Sugerir escala” monta uma escala que cumpre essas regras; ela só é gravada quando você clicar em Salvar grade.' },
 { id:'2026-12-26-card-metas-inicio', versao:'5.6.2', data:'26/12/2026',
 titulo:'Tela inicial: card de Metas × vendas no lugar do Fluxo de caixa projetado',
 texto:'O card “Fluxo de caixa projetado” saiu da tela inicial. No lugar entrou “Metas × vendas do mês”, que mostra quanto da meta já foi vendido e, ao clicar, abre o plano de metas (Balcão, Distribuidora e total da loja, mais o mês a mês do ano). Também corrigimos o texto “Faltam undefined dia(s)” que aparecia no total da loja.' },
