@@ -7968,10 +7968,10 @@ init();
     ]},
     { grupo:'Gestão', itens:[
       { id:'func',        rotulo:'Funcionários',           ic:'♦', alvo:'#btnFuncionarios' },
-      { id:'trab',        rotulo:'Trabalhista',            ic:'⏱', acao:abrirTrabalhista },
+      { id:'trab',        rotulo:'Trabalhista',            ic:'⏱', acao:function(){ if(typeof abrirTrabalhista==='function') return abrirTrabalhista(); alert('O módulo Trabalhista ainda está carregando. Tente de novo em instantes.'); } },
       { id:'custo',       rotulo:'Custo de produto',       ic:'▣', alvo:'#btnCustoProduto' },
-      { id:'estoque',     rotulo:'Estoque e CMV',          ic:'▥', acao:abrirEstoque },
-      { id:'metasvenda',  rotulo:'Vendas e metas',         ic:'◎', acao:abrirMetasVenda },
+      { id:'estoque',     rotulo:'Estoque e CMV',          ic:'▥', acao:function(){ if(typeof abrirEstoque==='function') return abrirEstoque(); alert('O módulo Estoque e CMV ainda está carregando. Tente de novo em instantes.'); } },
+      { id:'metasvenda',  rotulo:'Vendas e metas',         ic:'◎', acao:function(){ if(typeof abrirMetasVenda==='function') return abrirMetasVenda(); alert('O módulo Vendas e metas ainda está carregando. Tente de novo em instantes.'); } },
       { id:'carga',       rotulo:'Carga tributária',       ic:'◷', alvo:'#btnCargaTributaria' }
     ]},
     { grupo:'Relatórios', itens:[
@@ -8298,7 +8298,8 @@ init();
       { id:'vendas', rot:'Vendas', sub:'PDV', ic:'▤', abas:[
         { id:'pdv',  rot:'PDV', it:'pdv' },
         { id:'dav',  rot:'DAV', it:'dav' },
-        { id:'maq',  rot:'Taxas de maquininha', it:'maquininhas' } ] }
+        { id:'maq',  rot:'Taxas de maquininha', it:'maquininhas' },
+        { id:'metas', rot:'Vendas e metas', it:'metasvenda' } ] }
     ]},
     { grupo:'Gestão', itens:[
       { id:'resultado', rot:'Resultado', ic:'▥', abas:[
@@ -8311,8 +8312,9 @@ init();
         { id:'prestadores', rot:'Contratos de prestadores', it:'prestadores', badge:'#badgeContratosPrestadores' } ] },
       { id:'custos', rot:'Compras e custos', ic:'▣', abas:[
         { id:'custo', rot:'Custo de produto', it:'custo' },
+        { id:'estoque', rot:'Estoque e CMV', it:'estoque' },
         { id:'carga', rot:'Carga tributária', it:'carga' } ] },
-      { id:'pessoas', rot:'Pessoas', ic:'♦', abas:[ { id:'func', rot:'Funcionários', it:'func' } ] },
+      { id:'pessoas', rot:'Pessoas', ic:'♦', abas:[ { id:'func', rot:'Funcionários', it:'func' }, { id:'trab', rot:'Trabalhista', it:'trab' } ] },
       { id:'importar', rot:'Importar planilha', ic:'⇧', abas:[ { id:'importar', rot:'Importar planilha', it:'importar' } ] }
     ]}
   ];

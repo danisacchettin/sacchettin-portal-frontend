@@ -9,10 +9,13 @@
    ========================================================================================== */
 (function(){
   'use strict';
-  var PORTAL_VERSAO = '5.6';
+  var PORTAL_VERSAO = '5.6.1';
 
   // Mais recente primeiro. id = identificador estável (nunca reaproveitar). Texto: frases curtas e simples.
   var NOVIDADES = [
+{ id:'2026-12-26-menu-corrigido', versao:'5.6.1', data:'26/12/2026',
+titulo:'Menu lateral corrigido',
+texto:'Depois da atualização anterior, o menu lateral podia deixar de aparecer. Já foi corrigido: o menu voltou e os itens novos (Trabalhista, Estoque e CMV, Vendas e metas) ficam dentro de Pessoas, Compras e custos e Vendas. Se o menu ainda não aparecer, recarregue a página (no Mac: Cmd + Shift + R).' },
 { id:'2026-12-26-trabalhista-estoque-metas', versao:'5.6', data:'26/12/2026',
 titulo:'Novos módulos: Trabalhista, Estoque e CMV, e Metas de venda',
 texto:'No menu Gestão há três itens novos. Trabalhista: painel de alertas, cadastro trabalhista dos funcionários, escala, calendário, ponto e documentos para assinatura (os modelos começam em rascunho até a revisão da Dra. Danielle). Estoque e CMV: contagem inicial de 30/11, famílias de matéria-prima, reposição, CMV e margem. Vendas e metas: a tela inicial mostra a meta do mês com os valores do PDV e do DAV. A classificação de alguns itens de carne do estoque foi sugerida e ainda precisa de conferência.' },
