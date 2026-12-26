@@ -1794,10 +1794,11 @@ function renderKPIs(){
 
 function renderFlowCards(){
   document.getElementById('flowGrid').innerHTML = `
-    <div class="card expandable" id="cardFluxo" style="grid-column:span 2;">
-      <div class="lbl">Fluxo de caixa projetado — 6 meses${ajudaHTML('Saldo acumulado projetado a partir do caixa atual')}</div>
-      <div class="val" id="fluxoSaldoFinal" style="font-size:22px;"></div>
-      <canvas class="mini" id="miniFlow"></canvas>
+    <div class="card expandable" id="cardMetas" style="grid-column:span 2;">
+      <div class="lbl">Metas × vendas do mês${ajudaHTML('Clique para abrir o plano de metas: meta do Balcão (PDV) e da Distribuidora (DAV) contra o que já foi vendido, e o mês a mês do ano.')}</div>
+      <div class="val" id="metasCardValor" style="font-size:22px;">—</div>
+      <div id="metasCardSub" style="font-size:12px;color:var(--ink-soft);margin-top:4px;">Abrir plano de metas e vendas</div>
+      <div style="background:rgba(0,0,0,.08);border-radius:6px;height:8px;margin-top:10px;overflow:hidden;"><div id="metasCardBarra" style="height:8px;width:0;background:var(--accent, #5A2132);border-radius:6px;"></div></div>
     </div>
     <div class="card expandable" id="cardAging" style="grid-column:span 2;">
       <div class="lbl">Vencidos por faixa de atraso${ajudaHTML('Valor em aberto, por tempo de vencimento')}</div>
@@ -1806,20 +1807,7 @@ function renderFlowCards(){
     </div>
   `;
 
-  const k = computeKPIs();
-  let acumulado = k.saldoCaixa;
-  const acumulados = DATA.fluxoProjetado.map(m=>{ acumulado += (m.receber - m.pagar); return acumulado; });
-  // Sem meses projetados ainda (cliente novo/sem dados): mostra o saldo atual em vez de
-  // quebrar a tela tentando formatar o último item de uma lista vazia.
-  document.getElementById('fluxoSaldoFinal').textContent = fmtBRL(acumulados.length ? acumulados[acumulados.length-1] : k.saldoCaixa);
-
-  new Chart(document.getElementById('miniFlow'), {
-    type:'line',
-    data:{ labels:DATA.fluxoProjetado.map(m=>m.mes), datasets:[{ data:acumulados, borderColor:corAccentGrafico(),
-      backgroundColor:corAccentGraficoWash(), fill:true, tension:.4, pointRadius:0, borderWidth:2 }]},
-    options:{ responsive:true, plugins:{legend:{display:false}, tooltip:{enabled:true}},
-      scales:{x:{display:false}, y:{display:false}} }
-  });
+  atualizarCardMetasHome();
 
   const aging = computeAging();
   const totalAging = Object.values(aging).reduce((a,b)=>a+b,0);
@@ -1832,6 +1820,32 @@ function renderFlowCards(){
       scales:{x:{ticks:{color:corEixoGrafico(), font:{size:9}}, grid:{display:false}},
               y:{display:false}} }
   });
+}
+
+/* Card "Metas × vendas do mês" da tela inicial (substitui o "Fluxo de caixa projetado", 26/12/2026).
+   Só mostra um resumo (total da loja); o plano completo abre em abrirMetasVenda (metas_venda_frontend.js).
+   try/catch próprio: se a rota falhar, o card continua clicável e mostra o texto padrão. */
+async function atualizarCardMetasHome(){
+  const v = document.getElementById('metasCardValor'), sub = document.getElementById('metasCardSub'), bar = document.getElementById('metasCardBarra');
+  if(!v || !sub || !bar) return;
+  try{
+    const r = await apiFetch('/api/metas-venda');
+    if(!document.getElementById('metasCardValor')) return;
+    const t = r && r.total;
+    const rs = n => 'R$ ' + Math.round(n).toLocaleString('pt-BR');
+    if(!t || t.meta == null){
+      v.textContent = 'Meta não definida';
+      sub.textContent = t ? ('Vendido no mês: ' + rs(t.realizado)) + ' · clique para abrir o plano' : 'Clique para abrir o plano de metas';
+      return;
+    }
+    const pct = Number(t.pct) || 0;
+    v.textContent = pct.toLocaleString('pt-BR', {maximumFractionDigits:1}) + '% da meta';
+    sub.textContent = 'Vendido ' + rs(t.realizado) + ' de ' + rs(t.meta) + (t.projecao_fim_mes != null ? ' · projeção de fechamento ' + rs(t.projecao_fim_mes) : '');
+    bar.style.width = Math.max(0, Math.min(100, pct)) + '%';
+    bar.style.background = t.status === 'vermelho' ? '#B03A2E' : (t.status === 'amarelo' ? '#C98A00' : '#2E7D4F');
+  }catch(e){
+    console.error('Card de metas da tela inicial:', e);
+  }
 }
 
 /* ---------- painel expandido (relatório) ---------- */
@@ -7903,7 +7917,7 @@ async function init(){
     if(e.target.closest('#cardPagarHoje')) openPagarHojePanel();
   });
   document.getElementById('flowGrid').addEventListener('click', e=>{
-    if(e.target.closest('#cardFluxo')) openFluxoPanel();
+    if(e.target.closest('#cardMetas')){ if(typeof abrirMetasVenda === 'function') abrirMetasVenda(); else alert('O módulo de metas ainda está carregando. Tente de novo em instantes.'); }
     if(e.target.closest('#cardAging')) openAgingPanel();
   });
 

@@ -64,6 +64,17 @@
       </div>`;
   }
 
+  // O backend devolve no bloco "total" só meta/realizado/pct/projeção/status; dias restantes, quanto
+  // precisa vender por dia e onde deveria estar hoje vêm dos blocos PDV e DAV (soma, quando os dois existem).
+  function metasTotalCompleto(r) {
+    const soma = (a, b) => (a != null && b != null ? a + b : null);
+    return Object.assign({}, r.total, {
+      dias_restantes: r.pdv ? r.pdv.dias_restantes : null,
+      precisa_por_dia: soma(r.pdv && r.pdv.precisa_por_dia, r.dav && r.dav.precisa_por_dia),
+      deveria_estar_hoje: soma(r.pdv && r.pdv.deveria_estar_hoje, r.dav && r.dav.deveria_estar_hoje),
+    });
+  }
+
   window.metasRenderCartaoMes = async function metasRenderCartaoMes(containerId) {
     const el = document.getElementById(containerId);
     if (!el) return;
@@ -79,7 +90,7 @@
           ${metasBlocoHTML('DISTRIBUIDORA (DAV)', r.dav)}
         </div>
         <div style="margin-top:10px">
-          ${metasBlocoHTML('TOTAL DA LOJA', r.total, '#F4E9EC')}
+          ${metasBlocoHTML('TOTAL DA LOJA', metasTotalCompleto(r), '#F4E9EC')}
           ${r.total.pct_pdv_na_loja != null ? `<p style="font-size:13px;margin-top:6px">Balcão representa ${r.total.pct_pdv_na_loja}% da venda do mês.</p>` : ''}
         </div>`;
     } catch (e) {

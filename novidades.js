@@ -9,10 +9,13 @@
    ========================================================================================== */
 (function(){
   'use strict';
-  var PORTAL_VERSAO = '5.6.1';
+  var PORTAL_VERSAO = '5.6.2';
 
   // Mais recente primeiro. id = identificador estável (nunca reaproveitar). Texto: frases curtas e simples.
   var NOVIDADES = [
+{ id:'2026-12-26-card-metas-inicio', versao:'5.6.2', data:'26/12/2026',
+titulo:'Tela inicial: card de Metas × vendas no lugar do Fluxo de caixa projetado',
+texto:'O card “Fluxo de caixa projetado” saiu da tela inicial. No lugar entrou “Metas × vendas do mês”, que mostra quanto da meta já foi vendido e, ao clicar, abre o plano de metas (Balcão, Distribuidora e total da loja, mais o mês a mês do ano). Também corrigimos o texto “Faltam undefined dia(s)” que aparecia no total da loja.' },
 { id:'2026-12-26-menu-corrigido', versao:'5.6.1', data:'26/12/2026',
 titulo:'Menu lateral corrigido',
 texto:'Depois da atualização anterior, o menu lateral podia deixar de aparecer. Já foi corrigido: o menu voltou e os itens novos (Trabalhista, Estoque e CMV, Vendas e metas) ficam dentro de Pessoas, Compras e custos e Vendas. Se o menu ainda não aparecer, recarregue a página (no Mac: Cmd + Shift + R).' },
