@@ -9,10 +9,13 @@
    ========================================================================================== */
 (function(){
   'use strict';
-  var PORTAL_VERSAO = '5.7.1';
+  var PORTAL_VERSAO = '5.7.2';
 
   // Mais recente primeiro. id = identificador estável (nunca reaproveitar). Texto: frases curtas e simples.
   var NOVIDADES = [
+{ id:'2026-12-27-metas-unico', versao:'5.7.2', data:'27/12/2026',
+titulo:'Tela inicial: um único card de metas; Escala lê a grade direto do servidor',
+texto:'Saiu o cartão grande “Meta do mês” que aparecia só para o cliente: ficou o card Metas × vendas do mês (igual para todos), que abre o plano de metas. Na aba Escala do Trabalhista, a grade agora é lida direto do servidor, o que deixa a leitura mais segura. O botão “Processar notas e vendas agora” do Estoque passou a funcionar como tudo-ou-nada: se algo falhar no meio, nada fica pela metade.' },
 { id:'2026-12-26-estoque-erro', versao:'5.7.1', data:'26/12/2026',
 titulo:'Estoque e CMV e Metas voltam a carregar; telas passam a mostrar o erro quando algo falha',
 texto:'Corrigido um erro no servidor que impedia o Painel de Estoque e o plano de Metas x vendas de carregar. Nas telas de Estoque e Trabalhista, se algo falhar, agora aparece a mensagem de erro em vez de ficar “Carregando…” para sempre.' },

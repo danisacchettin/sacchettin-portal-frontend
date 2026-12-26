@@ -249,7 +249,24 @@ function trabModeloMudou(id) {
 
 // Lê a escala salva do modelo a partir do calendário (a rota de itens não tem GET). Só aceita dias vindos da escala
 // (fonte 'escala'); dias trocados por exceção/ponto são lidos em outra repetição do ciclo.
+// Leitura direta dos itens salvos (GET /escalas/:id/itens, backend de 27/12/2026). Só há linhas para os
+// dias com turno; o que não está na lista é folga. Devolve null se a rota não existir (backend antigo).
+async function trabLerItensDiretos(modelo) {
+  let r;
+  try { r = await apiFetch(`/api/trabalhista/escalas/${modelo.id}/itens`); } catch (e) { return null; }
+  if (!r || !Array.isArray(r.itens)) return null;
+  const C = Number(modelo.ciclo_semanas);
+  const celulas = {}, noModelo = new Set();
+  for (const it of r.itens) noModelo.add(Number(it.funcionario_id));
+  noModelo.forEach(fid => { for (let s = 1; s <= C; s++) for (let dia = 1; dia <= 7; dia++) celulas[`${s}|${dia}|${fid}`] = null; });
+  for (const it of r.itens) celulas[`${it.semana_ciclo}|${it.dia_semana}|${it.funcionario_id}`] = it.turno_id || null;
+  return { celulas, noModelo, faltantes: 0 };
+}
+
 async function trabLerItensDoModelo(modelo) {
+  const direto = await trabLerItensDiretos(modelo);
+  if (direto) return direto;
+  // Plano B (backend sem a rota): reconstrói a grade a partir do calendário.
   const ini = trabIso(modelo.vigencia_inicio), ancora = trabIso(modelo.data_ancora), C = Number(modelo.ciclo_semanas);
   const limite = trabIsoAdd(ini, C * 7 * 6 - 1);
   const fim = trabIso(modelo.vigencia_fim);

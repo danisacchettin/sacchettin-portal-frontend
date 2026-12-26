@@ -17,7 +17,7 @@
     <script src="pdv_vendas.js" defer></script>
     <script src="notas_entrada.js" defer></script>
     <script src="novidades.js" defer></script>
-    <script src="trabalhista_frontend.js?v=20261226-3" defer></script>
+    <script src="trabalhista_frontend.js?v=20261227-1" defer></script>
     <script src="estoque_frontend.js?v=20261226-2" defer></script>
     <script src="metas_venda_frontend.js?v=20261226-1" defer></script>
     <style>
@@ -866,8 +866,6 @@ Fica fora de .wrap para continuar visível quando .wrap é escondido em @media p
     <button type="button" class="btn-mini" id="btnLogout">Sair</button>
   </div>
 
-  <div id="metasCartaoHome" style="display:none; margin-bottom:18px;"></div>
-
   <div class="section-title">Visão geral do dia</div>
   <div class="grid kpi-grid" id="kpiGrid"></div>
 
@@ -1314,9 +1312,7 @@ async function carregarDados(){
   // Alerta de atraso do PDV (06/11/2026) — mesmo cuidado: tem seu próprio try/catch interno
   // (ver atualizarAlertaPDV), pra nunca travar o resto do dashboard.
   atualizarAlertaPDV();
-  // Card "Meta do mês" no topo da tela do cliente (26/12/2026) — mesmo cuidado: try/catch
-  // próprio dentro de atualizarCartaoMetaHome (ver metas_venda_frontend.js).
-  if (typeof atualizarCartaoMetaHome === 'function') atualizarCartaoMetaHome();
+  // (27/12/2026: o cartão grande 'Meta do mês' do cliente saiu; vale o card Metas × vendas do flowGrid.)
 }
 
 function loadMockData(){
