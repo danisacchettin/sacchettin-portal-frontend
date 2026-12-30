@@ -9,7 +9,6 @@
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Cormorant+Garamond:ital@1&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.0/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-  <script src="custo_produto.js" defer></script>
   <script src="baixa_confirmacao.js" defer></script>
   <script src="dav.js" defer></script>
       <script src="carga_tributaria.js" defer></script>
@@ -18,7 +17,7 @@
     <script src="notas_entrada.js" defer></script>
     <script src="novidades.js" defer></script>
     <script src="trabalhista_frontend.js?v=20261227-1" defer></script>
-    <script src="estoque_frontend.js?v=20261226-2" defer></script>
+    <script src="estoque_frontend.js?v=20261230-1" defer></script>
     <script src="metas_venda_frontend.js?v=20261226-1" defer></script>
     <style>
   :root{
@@ -921,10 +920,6 @@ Fica fora de .wrap para continuar visível quando .wrap é escondido em @media p
     <div class="card" id="btnContratosPrestadores">
       <div class="lbl">Contratos de Prestadores <span class="ajuda" tabindex="0" role="button" aria-label="Ajuda: Contrato anexado, parcelas de pagamento e alerta de vencimento" data-tip="Contrato anexado, parcelas de pagamento e alerta de vencimento">?</span><span id="badgeContratosPrestadores"></span></div>
       <div class="val" style="font-size:19px;">Serviços terceirizados</div>
-    </div>
-    <div class="card" id="btnCustoProduto">
-        <div class="lbl">Custo de Produto <span class="ajuda" tabindex="0" role="button" aria-label="Ajuda: Custo por corte/produto, preço de venda, margem e estoque" data-tip="Custo por corte/produto, preço de venda, margem e estoque">?</span></div>
-        <div class="val" style="font-size:19px;">Rateio de compra / CMV</div>
     </div>
         <div class="card" id="btnCargaTributaria">
                 <div class="lbl">Carga Tributária <span class="ajuda" tabindex="0" role="button" aria-label="Ajuda: Apuração do Simples Nacional por competência, evolução mês a mês" data-tip="Apuração do Simples Nacional por competência, evolução mês a mês">?</span></div>
@@ -7697,7 +7692,6 @@ document.getElementById('btnContasPagas').addEventListener('click', ()=>openCont
 document.getElementById('btnConciliacao').addEventListener('click', ()=>openConciliacaoPanel());
 document.getElementById('btnChequesRecebidos').addEventListener('click', ()=>openChequesRecebidosPanel());
 document.getElementById('btnContratosPrestadores').addEventListener('click', ()=>openContratosPrestadoresPanel());
-document.getElementById('btnCustoProduto').addEventListener('click', ()=>openCustoProdutoPanel());
   document.getElementById('btnCargaTributaria').addEventListener('click', ()=>openCargaTributariaPanel());
   document.getElementById('btnMaquininhas').addEventListener('click', ()=>openMaquininhasPanel());
   document.getElementById('btnPDV').addEventListener('click', ()=>openPdvPanel());
@@ -7979,7 +7973,6 @@ init();
     { grupo:'Gestão', itens:[
       { id:'func',        rotulo:'Funcionários',           ic:'♦', alvo:'#btnFuncionarios' },
       { id:'trab',        rotulo:'Trabalhista',            ic:'⏱', acao:function(){ if(typeof abrirTrabalhista==='function') return abrirTrabalhista(); alert('O módulo Trabalhista ainda está carregando. Tente de novo em instantes.'); } },
-      { id:'custo',       rotulo:'Custo de produto',       ic:'▣', alvo:'#btnCustoProduto' },
       { id:'estoque',     rotulo:'Estoque e CMV',          ic:'▥', acao:function(){ if(typeof abrirEstoque==='function') return abrirEstoque(); alert('O módulo Estoque e CMV ainda está carregando. Tente de novo em instantes.'); } },
       { id:'metasvenda',  rotulo:'Vendas e metas',         ic:'◎', acao:function(){ if(typeof abrirMetasVenda==='function') return abrirMetasVenda(); alert('O módulo Vendas e metas ainda está carregando. Tente de novo em instantes.'); } },
       { id:'carga',       rotulo:'Carga tributária',       ic:'◷', alvo:'#btnCargaTributaria' }
@@ -8321,7 +8314,6 @@ init();
         { id:'despfin',     rot:'Despesas financeiras', it:'despfin' },
         { id:'prestadores', rot:'Contratos de prestadores', it:'prestadores', badge:'#badgeContratosPrestadores' } ] },
       { id:'custos', rot:'Compras e custos', ic:'▣', abas:[
-        { id:'custo', rot:'Custo de produto', it:'custo' },
         { id:'estoque', rot:'Estoque e CMV', it:'estoque' },
         { id:'carga', rot:'Carga tributária', it:'carga' } ] },
       { id:'pessoas', rot:'Pessoas', ic:'♦', abas:[ { id:'func', rot:'Funcionários', it:'func' }, { id:'trab', rot:'Trabalhista', it:'trab' } ] },

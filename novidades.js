@@ -9,10 +9,13 @@
    ========================================================================================== */
 (function(){
   'use strict';
-  var PORTAL_VERSAO = '5.7.2';
+  var PORTAL_VERSAO = '5.8.0';
 
   // Mais recente primeiro. id = identificador estável (nunca reaproveitar). Texto: frases curtas e simples.
   var NOVIDADES = [
+{ id:'2026-12-30-estoque-classificar-notas', versao:'5.8.0', data:'30/12/2026',
+titulo:'Estoque e CMV: nova aba Classificar notas e telas mais claras; Custo de produto saiu do menu',
+texto:'Em Estoque e CMV há uma aba nova, Classificar notas, onde cada item comprado é ligado à sua família de estoque (e, quando a nota vem em caixa sem peso, quantos kg tem cada caixa). É isso que libera o custo por kg e o CMV. O Painel ficou com o mesmo visual do restante do portal, com números formatados (kg, R$), avisos em português no lugar dos códigos E01/E03 e um aviso do que falta para os números aparecerem. O item Custo de produto saiu do menu Compras e custos (o histórico continua guardado).' },
 { id:'2026-12-27-metas-unico', versao:'5.7.2', data:'27/12/2026',
 titulo:'Tela inicial: um único card de metas; Escala lê a grade direto do servidor',
 texto:'Saiu o cartão grande “Meta do mês” que aparecia só para o cliente: ficou o card Metas × vendas do mês (igual para todos), que abre o plano de metas. Na aba Escala do Trabalhista, a grade agora é lida direto do servidor, o que deixa a leitura mais segura. O botão “Processar notas e vendas agora” do Estoque passou a funcionar como tudo-ou-nada: se algo falhar no meio, nada fica pela metade.' },
