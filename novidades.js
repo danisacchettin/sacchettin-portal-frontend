@@ -9,10 +9,13 @@
    ========================================================================================== */
 (function(){
   'use strict';
-  var PORTAL_VERSAO = '5.8.0';
+  var PORTAL_VERSAO = '5.9.0';
 
   // Mais recente primeiro. id = identificador estável (nunca reaproveitar). Texto: frases curtas e simples.
   var NOVIDADES = [
+{ id:'2026-12-30-reforma-tributaria-carga', versao:'5.9.0', data:'30/12/2026',
+titulo:'Carga tributária: nova aba Reforma tributária (IBS/CBS) para a Cristal no regime híbrido',
+texto:'Em Compras e custos > Carga tributária há uma aba nova, Reforma tributária (IBS/CBS). Ela mostra o cronograma de 2026 a 2033, o que muda para cada tipo de venda e compra da Cristal (carnes com alíquota zero, itens tributados, DAV, créditos, ressarcimento), as providências com a contabilidade e um simulador de cenário. Cada informação indica se a fonte é oficial, secundária ou ainda a confirmar. É um quadro gerencial; não substitui a orientação da contabilidade.' },
 { id:'2026-12-30-estoque-classificar-notas', versao:'5.8.0', data:'30/12/2026',
 titulo:'Estoque e CMV: nova aba Classificar notas e telas mais claras; Custo de produto saiu do menu',
 texto:'Em Estoque e CMV há uma aba nova, Classificar notas, onde cada item comprado é ligado à sua família de estoque (e, quando a nota vem em caixa sem peso, quantos kg tem cada caixa). É isso que libera o custo por kg e o CMV. O Painel ficou com o mesmo visual do restante do portal, com números formatados (kg, R$), avisos em português no lugar dos códigos E01/E03 e um aviso do que falta para os números aparecerem. O item Custo de produto saiu do menu Compras e custos (o histórico continua guardado).' },
